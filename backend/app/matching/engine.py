@@ -11,6 +11,7 @@ Semantics (documented in docs/LOCAL_TEST_GUIDE.md):
   JPY price = price_jpy (which may itself be estimated from VND). A listing whose price
   cannot be expressed in the watch currency fails if any bound is set.
 - Conditions: empty list = any. Unknown condition passes only if allow_unknown_condition.
+- exclude_accessories rejects titles that look like an accessory sold alone (matching/accessory.py).
 - available_only rejects listings known to be sold or trading; "unknown" status passes.
 """
 
@@ -19,6 +20,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
+from app.matching.accessory import is_accessory
 from app.matching.normalize import normalize_text
 from app.models.schemas import Listing, WatchIn
 
@@ -71,6 +73,9 @@ def match(listing: Listing, watch: WatchIn, vnd_per_jpy: float | None = None) ->
         if nk and nk in title:
             reasons.append(f"exclude:{k}")
             break
+
+    if watch.exclude_accessories and is_accessory(title):
+        reasons.append("accessory")
 
     price = price_in(listing, watch.price_currency, vnd_per_jpy)
     if not price_ok(price, watch.min_price, watch.max_price):

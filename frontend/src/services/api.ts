@@ -28,6 +28,7 @@ export interface WatchIn {
   conditions: Condition[];
   allow_unknown_condition: boolean;
   available_only: boolean;
+  exclude_accessories: boolean;
   priority: number;
   notify: boolean;
   notify_price_drop: boolean;
@@ -349,6 +350,7 @@ export function emptyWatch(provider = 'fixture', interval = 30, currency: Curren
     conditions: [],
     allow_unknown_condition: true,
     available_only: true,
+    exclude_accessories: true,
     priority: 0,
     notify: true,
     notify_price_drop: true,

@@ -105,6 +105,7 @@ class WatchIn(BaseModel):
     conditions: list[ConditionCode] = Field(default_factory=list)
     allow_unknown_condition: bool = True
     available_only: bool = True
+    exclude_accessories: bool = True
     priority: int = Field(default=0, ge=0, le=10)
     notify: bool = True
     notify_price_drop: bool = True

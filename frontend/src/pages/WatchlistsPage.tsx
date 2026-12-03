@@ -247,6 +247,7 @@ function WatchForm({ initial, id, onCancel, onSaved }: { initial: WatchIn; id: n
       </div>
       <div className="flex flex-wrap items-end gap-4 text-[12px]">
         <label className="flex items-center gap-1"><input type="checkbox" checked={w.available_only} onChange={(e) => set('available_only', e.target.checked)} /> chỉ hàng đang bán</label>
+        <label className="flex items-center gap-1" title="Loại tin bán riêng sạc, pin, bao da, miếng dán, hộp… dù tiêu đề có tên máy. Tin máy ảnh 'kèm sạc/pin' vẫn giữ."><input type="checkbox" data-testid="wf-exclude-accessories" checked={w.exclude_accessories ?? true} onChange={(e) => set('exclude_accessories', e.target.checked)} /> chặn phụ kiện (sạc, pin, case…)</label>
         <label className="flex items-center gap-1"><input type="checkbox" checked={w.notify} onChange={(e) => set('notify', e.target.checked)} /> báo deal mới</label>
         <label className="flex items-center gap-1"><input type="checkbox" checked={w.notify_price_drop} onChange={(e) => set('notify_price_drop', e.target.checked)} /> báo giảm giá qua ngưỡng</label>
         <label className="flex items-center gap-1"><input type="checkbox" checked={w.enabled} onChange={(e) => set('enabled', e.target.checked)} /> bật</label>
@@ -263,7 +264,7 @@ function WatchForm({ initial, id, onCancel, onSaved }: { initial: WatchIn; id: n
       {preview && (
         <div className="rounded bg-zinc-100 px-2 py-1.5 text-[12px] dark:bg-zinc-800" data-testid="preview-result">
           Xem trước trên {preview.evaluated} tin đã lưu: <b>{preview.matched_count}</b> khớp.
-          {Object.keys(preview.rejected).length > 0 && <> Bị loại: {Object.entries(preview.rejected).map(([k, v]) => `${k}=${v}`).join(', ')}</>}
+          {Object.keys(preview.rejected).length > 0 && <> Bị loại: {Object.entries(preview.rejected).map(([k, v]) => `${k === 'accessory' ? 'phụ kiện' : k}=${v}`).join(', ')}</>}
         </div>
       )}
       <div className="flex gap-2">

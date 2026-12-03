@@ -26,6 +26,7 @@ def _row_to_watch(r: sqlite3.Row) -> Watch:
         conditions=json.loads(r["conditions"]),
         allow_unknown_condition=bool(r["allow_unknown_condition"]),
         available_only=bool(r["available_only"]),
+        exclude_accessories=bool(r["exclude_accessories"]),
         priority=r["priority"],
         notify=bool(r["notify"]),
         notify_price_drop=bool(r["notify_price_drop"]),
@@ -74,12 +75,13 @@ class WatchRepository:
             int(w.notify_price_drop),
             w.requested_interval_s,
             int(w.enabled),
+            int(w.exclude_accessories),
         )
 
     _COLS = (
         "name, provider, search_url, query_json, query_key, include_keywords, include_mode, "
         "exclude_keywords, price_currency, min_price, max_price, conditions, allow_unknown_condition, "
-        "available_only, priority, notify, notify_price_drop, requested_interval_s, enabled"
+        "available_only, priority, notify, notify_price_drop, requested_interval_s, enabled, exclude_accessories"
     )
 
     def create(self, w: WatchIn) -> Watch:
@@ -87,7 +89,7 @@ class WatchRepository:
         with self.db.tx() as c:
             cur = c.execute(
                 f"INSERT INTO watches ({self._COLS}, baseline_done, created_at, updated_at) "
-                f"VALUES ({','.join('?' * 19)}, 0, ?, ?)",
+                f"VALUES ({','.join('?' * 20)}, 0, ?, ?)",
                 (*self._values(w), now, now),
             )
             wid = int(cur.lastrowid or 0)

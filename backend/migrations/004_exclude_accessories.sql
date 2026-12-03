@@ -1,0 +1,1 @@
+ALTER TABLE watches ADD COLUMN exclude_accessories INTEGER NOT NULL DEFAULT 1;
