@@ -12,7 +12,7 @@
 | Dedup, baseline, price-drop events, multi-watch merge | done, tested |
 | Local alerts (desktop, sound, unread, test alert), SSE | done, tested |
 | Feeds + sorts, benchmark presets, CSV, P50/P95 | done, tested |
-| Freshness tracking (acquisition, source_fresh, snapshot hash, no_new_snapshot), acquisition banner, stale warning | done, backend tested; UI built (e2e not re-run after this change, by request) |
+| Freshness tracking (acquisition, source_fresh, snapshot hash, no_new_snapshot), acquisition banner, stale warning | done, tested (backend + e2e) |
 | Fixture provider | done (synthetic) |
 | Companion provider + userscript | done, verified with 15 real cards; **manual** |
 | SearchApi provider | done, unit-tested with mocked HTTP; **live unverified** |
@@ -21,7 +21,7 @@
 | Telegram notifications (outbox, retries, expiry, photo→text fallback, per-watch toggles) | done, 34 mocked tests; **live delivery unverified** — see docs/PHASE_C_TELEGRAM_REPORT.md |
 
 ## Architecture
-`backend/app`: `providers/` (fixture, companion, searchapi, mercari-blocked) → `scheduler/` (groups by query, budget, backoff, freshness) → `services/pipeline.py` (dedup, match, events) → `notifications/` (MultiNotifier → LocalNotifier SSE + TelegramService outbox/worker) ; `repositories/` over SQLite migrations `001–003`; `api/routes.py`. `frontend/src`: React pages Monitor / Watchlists / Benchmark / Health / Settings.
+`backend/app`: `providers/` (fixture, companion, searchapi, mercari-blocked) → `scheduler/` (groups by query, budget, backoff, freshness) → `services/pipeline.py` (dedup, match, events) → `notifications/` (MultiNotifier → LocalNotifier SSE + TelegramService outbox/worker) ; `repositories/` over SQLite migrations `001–005`; `api/routes.py`. `frontend/src`: React pages Monitor / Watchlists / Benchmark / Health / Settings.
 
 ## Tests (last runs, 2026-12-04)
 - pytest: 166 passed (SearchApi, freshness, accessory filter, 34 Telegram tests; all external HTTP mocked); ruff + mypy clean.
