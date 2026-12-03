@@ -397,6 +397,23 @@ async def test_sample_deal_resends_a_real_deal_labelled(env: Env) -> None:
     assert compute_metrics(env.db, env.clock, 1)["telegram"]["sent"] == 0  # not counted as a real delivery
 
 
+async def test_quiet_night_is_not_a_health_alert(env: Env) -> None:
+    """Page keeps refreshing but nothing new is listed: no_new_snapshot batches = source alive, no alert."""
+    tg, fake = setup(env)
+    env.settings.update(telegram_health=True)
+    companion_watch(env)
+    page = [item("a"), item("b")]
+    ingest(env, page)
+    tg.check_health()
+    for _ in range(60):  # 20 min of identical refreshes every 20 s
+        env.clock.advance(20)
+        assert ingest(env, page)["fresh"] is False
+        tg.check_health()
+    await tg.process_due()
+    assert fake.calls == []
+    assert env.scheduler.acquisition_status()["providers"][0]["receiving_fresh_data"] is True
+
+
 async def test_health_notification_on_stale_source(env: Env) -> None:
     tg, fake = setup(env)
     env.settings.update(telegram_health=True)
@@ -406,7 +423,7 @@ async def test_health_notification_on_stale_source(env: Env) -> None:
     env.clock.advance(3600)
     tg.check_health()  # stale now
     await tg.process_due()
-    assert fake.methods() == ["sendMessage"] and "không còn nhận dữ liệu mới" in fake.calls[0][1]["text"]
+    assert fake.methods() == ["sendMessage"] and "không còn nhận dữ liệu" in fake.calls[0][1]["text"]
 
 
 # ---------- security ----------

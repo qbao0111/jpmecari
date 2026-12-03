@@ -22,7 +22,7 @@ export function AcquisitionBanner({ acq, monitoring, now }: { acq?: Acquisition;
       ? 'Chưa có nguồn tự động: chỉ đang chạy dữ liệu mẫu (không phải Mercari thật).'
       : 'Chưa có nguồn tự động: chế độ hiện tại cần bạn tự tải lại trang Mercari (giám sát thủ công).';
   else if (!monitoring) headline = 'Nguồn tự động đã cấu hình nhưng giám sát đang tạm dừng.';
-  else headline = 'CẢNH BÁO: nguồn tự động KHÔNG còn nhận dữ liệu mới. Xem trang Sức khỏe.';
+  else headline = 'CẢNH BÁO: nguồn tự động KHÔNG còn gửi dữ liệu. Xem trang Sức khỏe.';
 
   return (
     <div className={`rounded border px-3 py-2 ${tone}`} data-testid="acquisition-banner" data-autonomous={ok ? 'yes' : 'no'}>
@@ -31,12 +31,14 @@ export function AcquisitionBanner({ acq, monitoring, now }: { acq?: Acquisition;
         {acq.providers.map((p) => (
           <li key={p.provider} data-testid={`acq-${p.provider}`}>
             <b>{p.label}</b> · {ACQ_LABEL[p.acquisition] ?? p.acquisition} · cần người thao tác:{' '}
-            <b>{p.requires_human_interaction ? 'CÓ' : 'không'}</b> · snapshot mới gần nhất:{' '}
+            <b>{p.requires_human_interaction ? 'CÓ' : 'không'}</b>
+            {p.last_batch_at && <> · nhận gần nhất: <b className="num">{fmtAgo(p.last_batch_at, now)} trước</b></>}
+            {' '}· trang có thay đổi gần nhất:{' '}
             <b className="num">
               {p.last_fresh_snapshot_at ? `${fmtTime(p.last_fresh_snapshot_at)} (${fmtAgo(p.last_fresh_snapshot_at, now)} trước)` : 'chưa có'}
             </b>
             {p.expected_interval_s != null && <span className="num"> · kỳ vọng mỗi {p.expected_interval_s}s</span>}
-            {!p.receiving_fresh_data && monitoring && p.acquisition !== 'none' && <span className="font-semibold"> · không nhận dữ liệu mới</span>}
+            {!p.receiving_fresh_data && monitoring && p.acquisition !== 'none' && <span className="font-semibold"> · không nhận được dữ liệu</span>}
           </li>
         ))}
         {!acq.providers.length && <li>Chưa có watch nào đang bật.</li>}

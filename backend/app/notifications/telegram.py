@@ -585,11 +585,11 @@ class TelegramService(Notifier):
                 continue
             minute = iso(self.clock.now())[:16]
             if receiving:
-                text = f"✅ <b>Mercari Hunter</b>: {_e(p.get('label') or name)} đã nhận dữ liệu mới trở lại."
+                text = f"✅ <b>Mercari Hunter</b>: {_e(p.get('label') or name)} đã nhận dữ liệu trở lại."
             else:
                 text = (
-                    f"⚠️ <b>Mercari Hunter</b>: không còn nhận dữ liệu mới từ {_e(p.get('label') or name)}.\n"
-                    f"Lần cuối: {vn_time(p.get('last_fresh_snapshot_at'))} (giờ VN). "
+                    f"⚠️ <b>Mercari Hunter</b>: không còn nhận dữ liệu từ {_e(p.get('label') or name)}.\n"
+                    f"Lần cuối nhận: {vn_time(p.get('last_batch_at') or p.get('last_fresh_snapshot_at'))} (giờ VN). "
                     "Kiểm tra tab Mercari / extension tự refresh."
                 )
             self.enqueue_text("health", text, f"health:{name}:{int(receiving)}:{minute}")

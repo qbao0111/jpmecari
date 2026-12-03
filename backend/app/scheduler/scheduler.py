@@ -520,9 +520,17 @@ class Scheduler:
                 "SELECT MAX(started_at) t FROM scans WHERE provider = ? AND source_fresh = 1", (name,)
             )
             last_fresh = row["t"] if row else None
+            # "Receiving" = the source is still delivering snapshots. An unchanged page
+            # (no_new_snapshot, e.g. nobody listed anything at night) still proves the source is alive;
+            # it just isn't counted as a marketplace scan.
+            alive = self.db.query_one(
+                "SELECT MAX(started_at) t FROM scans WHERE provider = ? AND outcome IN ('ok', 'no_new_snapshot')",
+                (name,),
+            )
+            last_batch = alive["t"] if alive else None
             intervals = [self.effective_interval(g) for g in self.groups.values() if g.provider == name]
             expected = min(intervals) if intervals else None
-            age = (now - parse_iso(last_fresh)).total_seconds() if last_fresh else None
+            age = (now - parse_iso(last_batch)).total_seconds() if last_batch else None
             stale_after = max(self.settings.get().stale_after_s, 3 * expected) if expected else self.settings.get().stale_after_s
             receiving = (
                 self.monitoring
@@ -539,6 +547,7 @@ class Scheduler:
                     "acquisition": caps.acquisition,
                     "requires_human_interaction": caps.requires_human_interaction,
                     "last_fresh_snapshot_at": last_fresh,
+                    "last_batch_at": last_batch,
                     "age_s": round(age) if age is not None else None,
                     "expected_interval_s": expected,
                     "receiving_fresh_data": receiving,

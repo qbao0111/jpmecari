@@ -132,6 +132,7 @@ export interface AcquisitionProvider {
   acquisition: 'autonomous' | 'manual' | 'synthetic' | 'none';
   requires_human_interaction: boolean;
   last_fresh_snapshot_at: string | null;
+  last_batch_at?: string | null;
   age_s: number | null;
   expected_interval_s: number | null;
   receiving_fresh_data: boolean;
