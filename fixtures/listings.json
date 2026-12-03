@@ -1,0 +1,497 @@
+{
+ "_note": "FIXTURE DATA — fake listings for development and tests. Not real Mercari data.",
+ "listings": [
+  {
+   "id": "fx0001",
+   "title": "Canon IXY 650 デジカメ 動作確認済 バッテリー付き",
+   "price": 8800,
+   "condition": "good",
+   "status": "on_sale",
+   "tags": [
+    "デジカメ",
+    "デジタルカメラ",
+    "camera"
+   ]
+  },
+  {
+   "id": "fx0002",
+   "title": "SONY Cyber-shot DSC-WX350 コンデジ ホワイト",
+   "price": 12800,
+   "condition": "like_new",
+   "status": "on_sale",
+   "tags": [
+    "デジカメ",
+    "デジタルカメラ",
+    "camera"
+   ]
+  },
+  {
+   "id": "fx0003",
+   "title": "【ジャンク】Nikon COOLPIX S3700 撮影OK",
+   "price": 2500,
+   "condition": "poor",
+   "status": "on_sale",
+   "tags": [
+    "デジカメ",
+    "デジタルカメラ",
+    "camera"
+   ]
+  },
+  {
+   "id": "fx0004",
+   "title": "FUJIFILM FinePix F11 コンパクトデジタルカメラ",
+   "price": 9000,
+   "condition": "fair",
+   "status": "on_sale",
+   "tags": [
+    "デジカメ",
+    "デジタルカメラ",
+    "camera"
+   ]
+  },
+  {
+   "id": "fx0005",
+   "title": "CASIO EXILIM EX-ZR1000 デジカメ 美品",
+   "price": 11500,
+   "condition": "good",
+   "status": "on_sale",
+   "tags": [
+    "デジカメ",
+    "デジタルカメラ",
+    "camera"
+   ]
+  },
+  {
+   "id": "fx0006",
+   "title": "Panasonic LUMIX DMC-TZ40 デジタルカメラ",
+   "price": 14800,
+   "condition": "good",
+   "status": "on_sale",
+   "tags": [
+    "デジカメ",
+    "デジタルカメラ",
+    "camera"
+   ]
+  },
+  {
+   "id": "fx0007",
+   "title": "Canon PowerShot A60 デジタルカメラ 本体のみ",
+   "price": 3800,
+   "condition": "fair",
+   "status": "on_sale",
+   "tags": [
+    "デジカメ",
+    "デジタルカメラ",
+    "camera"
+   ]
+  },
+  {
+   "id": "fx0008",
+   "title": "デジカメ 充電器のみ NB-11L 純正",
+   "price": 900,
+   "condition": "good",
+   "status": "on_sale",
+   "tags": [
+    "デジカメ",
+    "デジタルカメラ",
+    "camera"
+   ]
+  },
+  {
+   "id": "fx0009",
+   "title": "OLYMPUS μ 1030SW 防水デジカメ",
+   "price": 7600,
+   "condition": "fair",
+   "status": "on_sale",
+   "tags": [
+    "デジカメ",
+    "デジタルカメラ",
+    "camera"
+   ]
+  },
+  {
+   "id": "fx0010",
+   "title": "ペンタックス Optio E40 コンデジ 単3電池",
+   "price": 3300,
+   "condition": "fair",
+   "status": "on_sale",
+   "tags": [
+    "デジカメ",
+    "デジタルカメラ",
+    "camera"
+   ]
+  },
+  {
+   "id": "fx0011",
+   "title": "デジカメ まとめ売り 5台 Canon Nikon SONY 動作未確認",
+   "price": 6500,
+   "condition": "poor",
+   "status": "on_sale",
+   "tags": [
+    "デジカメ",
+    "デジタルカメラ",
+    "camera"
+   ]
+  },
+  {
+   "id": "fx0012",
+   "title": "RICOH GR DIGITAL III デジタルカメラ",
+   "price": 38000,
+   "condition": "good",
+   "status": "on_sale",
+   "tags": [
+    "デジカメ",
+    "デジタルカメラ",
+    "camera"
+   ]
+  },
+  {
+   "id": "fx0013",
+   "title": "Canon IXY DIGITAL 80 デジカメ 充電器付き",
+   "price": 15800,
+   "condition": "good",
+   "status": "on_sale",
+   "tags": [
+    "デジカメ",
+    "デジタルカメラ",
+    "camera"
+   ]
+  },
+  {
+   "id": "fx0014",
+   "title": "SONY DSC-HX7V サイバーショット 1620万画素",
+   "price": 7800,
+   "condition": "fair",
+   "status": "on_sale",
+   "tags": [
+    "デジカメ",
+    "デジタルカメラ",
+    "camera"
+   ]
+  },
+  {
+   "id": "fx0015",
+   "title": "Nikon COOLPIX S6800 デジタルカメラ Wi-Fi",
+   "price": 12000,
+   "condition": "good",
+   "status": "on_sale",
+   "tags": [
+    "デジカメ",
+    "デジタルカメラ",
+    "camera"
+   ]
+  },
+  {
+   "id": "fx0016",
+   "title": "ｼﾞｬﾝｸ CASIO EXILIM EX-Z1050 部品取り",
+   "price": 1200,
+   "condition": "bad",
+   "status": "on_sale",
+   "tags": [
+    "デジカメ",
+    "デジタルカメラ",
+    "camera"
+   ]
+  },
+  {
+   "id": "fx0017",
+   "title": "FUJIFILM FinePix XP80 防水 コンデジ",
+   "price": 9800,
+   "condition": "like_new",
+   "status": "on_sale",
+   "tags": [
+    "デジカメ",
+    "デジタルカメラ",
+    "camera"
+   ]
+  },
+  {
+   "id": "fx0018",
+   "title": "デジカメケース 箱のみ Canon IXY",
+   "price": 500,
+   "condition": "new",
+   "status": "on_sale",
+   "tags": [
+    "デジカメ",
+    "デジタルカメラ",
+    "camera"
+   ]
+  },
+  {
+   "id": "fx0019",
+   "title": "OLYMPUS PEN E-PL1 レンズのみ 14-42mm",
+   "price": 4200,
+   "condition": "good",
+   "status": "on_sale",
+   "tags": [
+    "デジカメ",
+    "デジタルカメラ",
+    "camera"
+   ]
+  },
+  {
+   "id": "fx0020",
+   "title": "Canon PowerShot G7 X Mark II デジカメ",
+   "price": 52000,
+   "condition": "good",
+   "status": "on_sale",
+   "tags": [
+    "デジカメ",
+    "デジタルカメラ",
+    "camera"
+   ]
+  },
+  {
+   "id": "fx0021",
+   "title": "ＣＡＮＯＮ ＩＸＹ ２００Ｆ デジカメ 全角表記",
+   "price": 4500,
+   "condition": "fair",
+   "status": "on_sale",
+   "tags": [
+    "デジカメ",
+    "デジタルカメラ",
+    "camera"
+   ]
+  },
+  {
+   "id": "fx0022",
+   "title": "Panasonic LUMIX DMC-FX07 コンデジ",
+   "price": 5200,
+   "condition": "fair",
+   "status": "on_sale",
+   "tags": [
+    "デジカメ",
+    "デジタルカメラ",
+    "camera"
+   ]
+  },
+  {
+   "id": "fx0023",
+   "title": "SONY Cyber-shot DSC-W830 ピンク",
+   "price": 5900,
+   "condition": "good",
+   "status": "on_sale",
+   "tags": [
+    "デジカメ",
+    "デジタルカメラ",
+    "camera"
+   ]
+  },
+  {
+   "id": "fx0024",
+   "title": "Nikon COOLPIX A10 単三電池 デジカメ",
+   "price": 4800,
+   "condition": "like_new",
+   "status": "on_sale",
+   "tags": [
+    "デジカメ",
+    "デジタルカメラ",
+    "camera"
+   ]
+  },
+  {
+   "id": "fx0025",
+   "title": "CASIO EXILIM EX-FC100 デジカメ ハイスピード",
+   "price": 6200,
+   "condition": "good",
+   "status": "on_sale",
+   "tags": [
+    "デジカメ",
+    "デジタルカメラ",
+    "camera"
+   ]
+  },
+  {
+   "id": "fx0026",
+   "title": "Canon IXY 210 デジカメ ブラック",
+   "price": 7300,
+   "condition": "good",
+   "status": "on_sale",
+   "tags": [
+    "デジカメ",
+    "デジタルカメラ",
+    "camera"
+   ]
+  },
+  {
+   "id": "fx0027",
+   "title": "FUJIFILM FinePix J150W デジタルカメラ",
+   "price": 2900,
+   "condition": "poor",
+   "status": "on_sale",
+   "tags": [
+    "デジカメ",
+    "デジタルカメラ",
+    "camera"
+   ]
+  },
+  {
+   "id": "fx0028",
+   "title": "Nikon COOLPIX P340 デジカメ 美品",
+   "price": 21000,
+   "condition": "like_new",
+   "status": "on_sale",
+   "tags": [
+    "デジカメ",
+    "デジタルカメラ",
+    "camera"
+   ]
+  },
+  {
+   "id": "fx0029",
+   "title": "デジカメ 3台セット まとめ売り",
+   "price": 4000,
+   "condition": "poor",
+   "status": "on_sale",
+   "tags": [
+    "デジカメ",
+    "デジタルカメラ",
+    "camera"
+   ]
+  },
+  {
+   "id": "fx0030",
+   "title": "SONY Cyber-shot DSC-RX100 初代",
+   "price": 29800,
+   "condition": "good",
+   "status": "on_sale",
+   "tags": [
+    "デジカメ",
+    "デジタルカメラ",
+    "camera"
+   ]
+  },
+  {
+   "id": "fx0031",
+   "title": "Canon IXY 630 デジカメ レッド",
+   "price": 6800,
+   "condition": "good",
+   "status": "on_sale",
+   "tags": [
+    "デジカメ",
+    "デジタルカメラ",
+    "camera"
+   ]
+  },
+  {
+   "id": "fx0032",
+   "title": "Panasonic LUMIX DMC-SZ10 自撮り",
+   "price": 6900,
+   "condition": "good",
+   "status": "on_sale",
+   "tags": [
+    "デジカメ",
+    "デジタルカメラ",
+    "camera"
+   ]
+  },
+  {
+   "id": "fx0033",
+   "title": "OLYMPUS STYLUS TG-4 Tough デジカメ",
+   "price": 19800,
+   "condition": "fair",
+   "status": "on_sale",
+   "tags": [
+    "デジカメ",
+    "デジタルカメラ",
+    "camera"
+   ]
+  },
+  {
+   "id": "fx0034",
+   "title": "Nikon COOLPIX S9900 デジタルカメラ 30倍",
+   "price": 13500,
+   "condition": "good",
+   "status": "on_sale",
+   "tags": [
+    "デジカメ",
+    "デジタルカメラ",
+    "camera"
+   ]
+  },
+  {
+   "id": "fx0035",
+   "title": "CASIO EXILIM EX-ZS6 デジカメ 売り切れ品",
+   "price": 4500,
+   "condition": "good",
+   "status": "sold",
+   "tags": [
+    "デジカメ",
+    "デジタルカメラ",
+    "camera"
+   ]
+  },
+  {
+   "id": "fx0036",
+   "title": "FUJIFILM FinePix F1000EXR デジタルカメラ 本体",
+   "price": 8200,
+   "condition": "good",
+   "status": "on_sale",
+   "tags": [
+    "デジカメ",
+    "デジタルカメラ",
+    "camera"
+   ]
+  },
+  {
+   "id": "fx0037",
+   "title": "Canon PowerShot SX620 HS デジカメ",
+   "price": 16800,
+   "condition": "like_new",
+   "status": "on_sale",
+   "tags": [
+    "デジカメ",
+    "デジタルカメラ",
+    "camera"
+   ]
+  },
+  {
+   "id": "fx0038",
+   "title": "SONY Cyber-shot DSC-WX500 コンデジ",
+   "price": 18500,
+   "condition": "good",
+   "status": "on_sale",
+   "tags": [
+    "デジカメ",
+    "デジタルカメラ",
+    "camera"
+   ]
+  },
+  {
+   "id": "fx0039",
+   "title": "KODAK EasyShare デジカメ C813",
+   "price": 2200,
+   "condition": "fair",
+   "status": "on_sale",
+   "tags": [
+    "デジカメ",
+    "デジタルカメラ",
+    "camera"
+   ]
+  },
+  {
+   "id": "fx0040",
+   "title": "Canon IXY 3 デジカメ 状態不明",
+   "price": 3900,
+   "condition": null,
+   "status": "on_sale",
+   "tags": [
+    "デジカメ",
+    "デジタルカメラ",
+    "camera"
+   ]
+  }
+ ],
+ "price_drops": [
+  {
+   "id": "fx0012",
+   "price": 19800,
+   "at_fetch": 6
+  },
+  {
+   "id": "fx0020",
+   "price": 29000,
+   "at_fetch": 9
+  }
+ ]
+}
