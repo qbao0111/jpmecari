@@ -29,6 +29,7 @@ ConditionCode = Literal["new", "like_new", "good", "fair", "poor", "bad"]
 Status = Literal["on_sale", "trading", "sold", "unknown"]
 
 MAX_PRICE = 100_000_000
+MAX_PRICE_VND = 100_000_000_000
 
 
 class Listing(BaseModel):
@@ -98,8 +99,9 @@ class WatchIn(BaseModel):
     include_keywords: list[str] = Field(default_factory=list, max_length=50)
     include_mode: Literal["any", "all"] = "any"
     exclude_keywords: list[str] = Field(default_factory=list, max_length=100)
-    min_price: int | None = Field(default=None, ge=0, le=MAX_PRICE)
-    max_price: int | None = Field(default=None, ge=0, le=MAX_PRICE)
+    price_currency: Literal["JPY", "VND"] = "JPY"
+    min_price: int | None = Field(default=None, ge=0, le=MAX_PRICE_VND)
+    max_price: int | None = Field(default=None, ge=0, le=MAX_PRICE_VND)
     conditions: list[ConditionCode] = Field(default_factory=list)
     allow_unknown_condition: bool = True
     available_only: bool = True

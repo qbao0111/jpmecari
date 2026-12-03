@@ -1,0 +1,156 @@
+// Minimal dictionary i18n. Vietnamese is the default UI language; listing data stays Japanese.
+import { createContext, useContext } from 'react';
+
+const vi = {
+  monitor: 'Giám sát',
+  watchlists: 'Watchlist',
+  benchmark: 'Benchmark',
+  settings: 'Cài đặt',
+  health: 'Nhật ký & Sức khỏe',
+  start: 'Bắt đầu giám sát',
+  stop: 'Tạm dừng',
+  scanNow: 'Quét ngay',
+  running: 'Đang chạy',
+  paused: 'Tạm dừng',
+  degraded: 'Suy giảm',
+  blocked: 'Bị chặn',
+  deals: 'Deal khớp',
+  allListings: 'Tất cả tin',
+  sortDiscovered: 'Mới phát hiện',
+  sortPrice: 'Giá thấp nhất',
+  sortDiscount: '% dưới giá mục tiêu',
+  requested: 'Yêu cầu',
+  effective: 'Thực tế',
+  nextScan: 'Lần quét tới',
+  lastSuccess: 'Quét thành công gần nhất',
+  totalScans: 'Tổng số lần quét',
+  retrieved: 'Lấy về',
+  newListings: 'Tin mới',
+  matched: 'Khớp',
+  duplicates: 'Trùng (bỏ qua)',
+  requestTime: 'Thời gian request',
+  processingTime: 'Xử lý nội bộ',
+  failures: 'Lỗi liên tiếp',
+  providerHealth: 'Nguồn dữ liệu',
+  unread: 'chưa xem',
+  markReviewed: 'Đã xem',
+  markAllReviewed: 'Đánh dấu tất cả đã xem',
+  openMercari: 'Mở Mercari',
+  openSearch: 'Mở trang tìm kiếm gốc',
+  discovered: 'Phát hiện lúc',
+  created: 'Đăng lúc',
+  condition: 'Tình trạng',
+  availability: 'Trạng thái',
+  watches: 'Watch',
+  price: 'Giá',
+  title: 'Tiêu đề',
+  noData: 'Chưa có dữ liệu',
+  testAlert: 'Thử thông báo',
+  sound: 'Âm thanh',
+  desktop: 'Thông báo desktop',
+  theme: 'Giao diện',
+  quickAdd: 'Thêm nhanh từ URL Mercari',
+  pasteUrl: 'Dán URL tìm kiếm Mercari (jp.mercari.com/search?...)',
+  maxPrice: 'Giá tối đa (JPY)',
+  interval: 'Chu kỳ (giây)',
+  provider: 'Nguồn',
+  addAndStart: 'Thêm & bắt đầu',
+  latest: 'MỚI NHẤT',
+  fixtureWarning:
+    'Đang dùng DỮ LIỆU MẪU (fixture). Đây KHÔNG phải tin đăng thật trên Mercari — chỉ dùng để kiểm thử kỹ thuật.',
+  companionNote:
+    'Chế độ companion: dữ liệu thật đến từ trang Mercari bạn tự mở trong trình duyệt. Chỉ cập nhật khi bạn tải lại trang đó.',
+  blockedNote:
+    'Nguồn Mercari tự động bị CHẶN: không có nguồn dữ liệu được phép truy cập tự động. Xem docs/DATA_SOURCE_FEASIBILITY.md.',
+  staleWarning: 'Dữ liệu cũ',
+} as const;
+
+export type Key = keyof typeof vi;
+
+const en: Record<Key, string> = {
+  monitor: 'Monitor',
+  watchlists: 'Watchlists',
+  benchmark: 'Benchmark',
+  settings: 'Settings',
+  health: 'Logs & Health',
+  start: 'Start monitoring',
+  stop: 'Pause',
+  scanNow: 'Scan now',
+  running: 'Running',
+  paused: 'Paused',
+  degraded: 'Degraded',
+  blocked: 'Blocked',
+  deals: 'Matching deals',
+  allListings: 'All listings',
+  sortDiscovered: 'Newest discovered',
+  sortPrice: 'Lowest price',
+  sortDiscount: '% below target',
+  requested: 'Requested',
+  effective: 'Effective',
+  nextScan: 'Next scan',
+  lastSuccess: 'Last successful scan',
+  totalScans: 'Total scans',
+  retrieved: 'Retrieved',
+  newListings: 'New',
+  matched: 'Matched',
+  duplicates: 'Duplicates skipped',
+  requestTime: 'Request time',
+  processingTime: 'Processing',
+  failures: 'Consecutive failures',
+  providerHealth: 'Data source',
+  unread: 'unread',
+  markReviewed: 'Reviewed',
+  markAllReviewed: 'Mark all reviewed',
+  openMercari: 'Open Mercari',
+  openSearch: 'Open original search',
+  discovered: 'Discovered',
+  created: 'Listed',
+  condition: 'Condition',
+  availability: 'Status',
+  watches: 'Watches',
+  price: 'Price',
+  title: 'Title',
+  noData: 'No data yet',
+  testAlert: 'Test alert',
+  sound: 'Sound',
+  desktop: 'Desktop notifications',
+  theme: 'Theme',
+  quickAdd: 'Quick add from Mercari URL',
+  pasteUrl: 'Paste a Mercari search URL (jp.mercari.com/search?...)',
+  maxPrice: 'Max price (JPY)',
+  interval: 'Interval (s)',
+  provider: 'Source',
+  addAndStart: 'Add & start',
+  latest: 'LATEST',
+  fixtureWarning: 'FIXTURE DATA in use. These are NOT real Mercari listings — engineering tests only.',
+  companionNote:
+    'Companion mode: real data comes from the Mercari page you open in your own browser. Updates only when you reload it.',
+  blockedNote: 'Automated Mercari source is BLOCKED: no authorized data source. See docs/DATA_SOURCE_FEASIBILITY.md.',
+  staleWarning: 'Stale data',
+};
+
+export const dictionaries = { vi, en };
+export type Lang = keyof typeof dictionaries;
+
+export const LangContext = createContext<Lang>('vi');
+
+export function useT() {
+  const lang = useContext(LangContext);
+  return (k: Key) => dictionaries[lang][k] ?? vi[k];
+}
+
+export const conditionLabel: Record<string, string> = {
+  new: '新品、未使用',
+  like_new: '未使用に近い',
+  good: '目立った傷や汚れなし',
+  fair: 'やや傷や汚れあり',
+  poor: '傷や汚れあり',
+  bad: '全体的に状態が悪い',
+};
+
+export const statusLabel: Record<string, string> = {
+  on_sale: 'Đang bán',
+  trading: 'Đang giao dịch',
+  sold: 'Đã bán',
+  unknown: 'Không rõ',
+};

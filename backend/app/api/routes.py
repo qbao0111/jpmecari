@@ -296,14 +296,16 @@ async def preview_rules(body: WatchIn, request: Request, limit: int = Query(200,
     """Run the watch's local rules against listings already stored (no network)."""
     c = ctx(request)
     rows = c.db.query("SELECT * FROM listings ORDER BY first_seen_at DESC LIMIT ?", (limit,))
+    rate = c.settings.get().vnd_per_jpy
     matched: list[dict[str, Any]] = []
     rejected: dict[str, int] = {}
     for r in rows:
         li = Listing(
             marketplace=r["marketplace"], listing_id=r["listing_id"], title=r["title"], price_jpy=r["price_jpy"],
+            display_price=r["display_price"], display_currency=r["display_currency"],
             condition=r["condition"], status=r["status"],
         )
-        m = match(li, body)
+        m = match(li, body, rate)
         if m.matched:
             matched.append(dict(r))
         else:

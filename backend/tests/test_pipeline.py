@@ -134,3 +134,14 @@ def test_processing_latency_under_one_second_for_large_batch(env: Env) -> None:
     t = time.perf_counter()
     env.ingest.ingest(batch, ws, "fixture", None)  # type: ignore[arg-type]
     assert time.perf_counter() - t < 1.0
+
+
+def test_vnd_price_drop_crossing(env: Env) -> None:
+    w = env.watch(price_currency="VND", max_price=1_000_000)
+    env.ingest.ingest([L("v", price=None, display_price=1_200_000, display_currency="VND")], [w], "companion", None)
+    w = env.watches.get(w.id)
+    r = env.ingest.ingest([L("v", price=None, display_price=950_000, display_currency="VND")], [w], "companion", None)  # type: ignore[list-item]
+    assert [e["kind"] for e in r.events] == ["price_drop"]
+    assert r.events[0]["target_currency"] == "VND" and r.events[0]["target_max_price"] == 1_000_000
+    again = env.ingest.ingest([L("v", price=None, display_price=950_000, display_currency="VND")], [w], "companion", None)  # type: ignore[list-item]
+    assert again.events == []

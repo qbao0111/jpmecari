@@ -12,7 +12,7 @@ from typing import Any
 
 from app.clock import Clock, iso
 from app.db import Database
-from app.matching.engine import match
+from app.matching.engine import match, price_in
 from app.models.schemas import Listing, Watch
 
 
@@ -34,7 +34,12 @@ class IngestService:
         self.clock = clock
 
     def ingest(
-        self, listings: list[Listing], watches: list[Watch], source_provider: str, scan_id: int | None
+        self,
+        listings: list[Listing],
+        watches: list[Watch],
+        source_provider: str,
+        scan_id: int | None,
+        vnd_per_jpy: float | None = None,
     ) -> IngestResult:
         t0 = self.clock.perf()
         res = IngestResult(retrieved=len(listings))
@@ -55,10 +60,12 @@ class IngestService:
         with self.db.tx() as c:
             for pos, li in enumerate(batch):
                 old = c.execute(
-                    "SELECT price_jpy FROM listings WHERE marketplace = ? AND listing_id = ?", li.key
+                    "SELECT price_jpy, display_price, display_currency FROM listings "
+                    "WHERE marketplace = ? AND listing_id = ?",
+                    li.key,
                 ).fetchone()
                 is_new = old is None
-                old_price = None if is_new else old["price_jpy"]
+                old_row = None if is_new else dict(old)
                 if is_new:
                     res.new_listings += 1
                     c.execute(
@@ -103,7 +110,7 @@ class IngestService:
                 drop_for: list[Watch] = []
                 any_match = False
                 for w in watches:
-                    m = match(li, w)
+                    m = match(li, w, vnd_per_jpy)
                     was_seen = (
                         c.execute(
                             "SELECT 1 FROM watch_seen WHERE watch_id = ? AND marketplace = ? AND listing_id = ?",
@@ -122,16 +129,11 @@ class IngestService:
                     any_match = True
                     if not was_seen:
                         (baseline_for if not w.baseline_done else new_for).append(w)
-                    elif (
-                        w.notify_price_drop
-                        and old_price is not None
-                        and li.price_jpy is not None
-                        and li.price_jpy < old_price
-                        and w.max_price is not None
-                        and old_price > w.max_price
-                    ):
-                        # Crossed below the watch's max price.
-                        drop_for.append(w)
+                    elif w.notify_price_drop and old_row is not None and w.max_price is not None:
+                        old_v = price_in(old_row, w.price_currency, vnd_per_jpy)
+                        new_v = price_in(li, w.price_currency, vnd_per_jpy)
+                        if old_v is not None and new_v is not None and new_v < old_v and old_v > w.max_price:
+                            drop_for.append(w)  # crossed below the watch's max price
                 if any_match:
                     res.matched += 1
 
@@ -143,8 +145,9 @@ class IngestService:
                 if baseline_for and self._event(c, li, "baseline", baseline_for, now, scan_id, 0):
                     res.baseline_events += 1
                 alert_drop = [w for w in drop_for if w.notify]
-                if alert_drop and li.price_jpy is not None:
-                    ev = self._event(c, li, "price_drop", alert_drop, now, scan_id, li.price_jpy)
+                drop_key = li.price_jpy if li.price_jpy is not None else li.display_price
+                if alert_drop and drop_key is not None:
+                    ev = self._event(c, li, "price_drop", alert_drop, now, scan_id, drop_key)
                     if ev:
                         created_ids.append(ev)
 
@@ -161,13 +164,15 @@ class IngestService:
     ) -> int | None:
         ids = [w.id for w in watches]
         names = [w.name for w in watches]
-        maxes = [w.max_price for w in watches if w.max_price is not None]
+        with_max = [w for w in watches if w.max_price is not None]
+        cur_ = with_max[0].price_currency if with_max else None
+        maxes = [w.max_price for w in with_max if w.price_currency == cur_ and w.max_price is not None]
         cur = c.execute(
             "INSERT OR IGNORE INTO deal_events (marketplace, listing_id, kind, price_key, price_jpy, watch_ids, "
-            "watch_names, target_max_price, created_at, scan_id) VALUES (?,?,?,?,?,?,?,?,?,?)",
+            "watch_names, target_max_price, target_currency, created_at, scan_id) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
             (
                 *li.key, kind, price_key, li.price_jpy, json.dumps(ids), json.dumps(names, ensure_ascii=False),
-                max(maxes) if maxes else None, now, scan_id,
+                max(maxes) if maxes else None, cur_, now, scan_id,
             ),
         )
         if cur.rowcount:
@@ -193,7 +198,7 @@ class IngestService:
 
 
 EVENT_SELECT = (
-    "SELECT e.id AS event_id, e.kind, e.price_jpy AS event_price, e.watch_ids, e.watch_names, e.target_max_price, "
+    "SELECT e.id AS event_id, e.kind, e.price_jpy AS event_price, e.watch_ids, e.watch_names, e.target_max_price, e.target_currency, "
     "e.created_at AS event_created_at, e.alert_dispatched_at, e.alert_clients, e.reviewed_at, e.scan_id, l.* "
     "FROM deal_events e JOIN listings l ON l.marketplace = e.marketplace AND l.listing_id = e.listing_id"
 )

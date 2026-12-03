@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Mercari Hunter companion
 // @namespace    mercari-hunter.local
-// @version      0.1.0
+// @version      0.2.0
 // @description  Gửi danh sách sản phẩm đang hiển thị trên trang tìm kiếm Mercari (do BẠN mở) tới Mercari Hunter chạy trên máy bạn. Không tự tải lại trang, không gửi request nào tới Mercari.
 // @match        https://jp.mercari.com/search*
 // @match        https://jp.mercari.com/*/search*
@@ -32,6 +32,12 @@
   badge.textContent = 'Mercari Hunter: chờ kết quả…';
   document.documentElement.appendChild(badge);
 
+  function originalTitle(img, nameEl) {
+    const alt = (img && img.getAttribute('alt')) || '';
+    if (alt.endsWith('のサムネイル')) return alt;
+    return (nameEl && nameEl.textContent) || alt;
+  }
+
   function readCards() {
     const cells = document.querySelectorAll('li[data-testid="item-cell"]');
     const cards = [];
@@ -44,7 +50,9 @@
       const text = cell.innerText || '';
       cards.push({
         href: a.getAttribute('href') || '',
-        title: (nameEl && nameEl.textContent) || (img && img.getAttribute('alt')) || '',
+        // Prefer the image alt ("…のサムネイル"): page translators (Google Translate) rewrite visible
+        // text, but the alt keeps the original Japanese title that keyword matching needs.
+        title: originalTitle(img, nameEl),
         price_text: (priceEl && priceEl.innerText) || '',
         thumbnail: img ? img.getAttribute('src') : null,
         sold: /\bSOLD\b/i.test(text) || !!cell.querySelector('[aria-label*="売り切れ"], [data-testid*="sold"]'),

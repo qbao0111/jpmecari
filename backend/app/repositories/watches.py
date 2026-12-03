@@ -20,6 +20,7 @@ def _row_to_watch(r: sqlite3.Row) -> Watch:
         include_keywords=json.loads(r["include_keywords"]),
         include_mode=r["include_mode"],
         exclude_keywords=json.loads(r["exclude_keywords"]),
+        price_currency=r["price_currency"],
         min_price=r["min_price"],
         max_price=r["max_price"],
         conditions=json.loads(r["conditions"]),
@@ -62,6 +63,7 @@ class WatchRepository:
             json.dumps(w.include_keywords, ensure_ascii=False),
             w.include_mode,
             json.dumps(w.exclude_keywords, ensure_ascii=False),
+            w.price_currency,
             w.min_price,
             w.max_price,
             json.dumps(w.conditions),
@@ -76,7 +78,7 @@ class WatchRepository:
 
     _COLS = (
         "name, provider, search_url, query_json, query_key, include_keywords, include_mode, "
-        "exclude_keywords, min_price, max_price, conditions, allow_unknown_condition, "
+        "exclude_keywords, price_currency, min_price, max_price, conditions, allow_unknown_condition, "
         "available_only, priority, notify, notify_price_drop, requested_interval_s, enabled"
     )
 
@@ -85,7 +87,7 @@ class WatchRepository:
         with self.db.tx() as c:
             cur = c.execute(
                 f"INSERT INTO watches ({self._COLS}, baseline_done, created_at, updated_at) "
-                f"VALUES ({','.join('?' * 18)}, 0, ?, ?)",
+                f"VALUES ({','.join('?' * 19)}, 0, ?, ?)",
                 (*self._values(w), now, now),
             )
             wid = int(cur.lastrowid or 0)

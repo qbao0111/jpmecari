@@ -195,7 +195,19 @@ class Scheduler:
                 await self.tick()
             except Exception:  # never let the loop die
                 log.exception("scheduler tick failed")
-            await self.clock.sleep(self.tick_s)
+            await self.clock.sleep(self._sleep_for())
+
+    def _sleep_for(self) -> float:
+        """Sleep until the earliest due group (clamped), so scans start close to schedule."""
+        now = self.clock.now()
+        dues = [
+            (g.next_due - now).total_seconds()
+            for g in self.groups.values()
+            if g.next_due and not g.in_flight and self.monitoring
+        ]
+        if not dues:
+            return self.tick_s
+        return min(self.tick_s, max(0.02, min(dues)))
 
     async def wait_idle(self) -> None:
         while self._tasks:
@@ -330,7 +342,7 @@ class Scheduler:
         request_ms: float | None,
         http_status: int | None,
     ) -> ScanOutcome:
-        res = self.ingest.ingest(listings, watches, provider, scan_id)
+        res = self.ingest.ingest(listings, watches, provider, scan_id, self.settings.get().vnd_per_jpy)
         dispatched = self.notifier.dispatch(res.events)
         self.scans.finish(
             scan_id,

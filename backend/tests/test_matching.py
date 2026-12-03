@@ -75,3 +75,24 @@ def test_sold_filtering() -> None:
 
 def test_vietnamese_and_english_text() -> None:
     assert match(L("1", "Máy ảnh Canon cũ"), W(include_keywords=["MÁY ẢNH"])).matched
+
+
+def test_vnd_range_uses_observed_vnd_price() -> None:
+    li = L("v", price=None, display_price=1_036_203, display_currency="VND")
+    w = W(price_currency="VND", min_price=500_000, max_price=1_500_000)
+    assert match(li, w).matched
+    assert not match(L("v", price=None, display_price=1_600_000, display_currency="VND"), w).matched
+    assert match(li, W(price_currency="VND", max_price=1_036_203)).matched  # inclusive
+
+
+def test_vnd_range_from_jpy_needs_rate() -> None:
+    w = W(price_currency="VND", max_price=1_000_000)
+    r = match(L("j", price=5000), w)
+    assert not r.matched and r.reasons == ["price_unknown"]
+    assert match(L("j", price=5000), w, vnd_per_jpy=172).matched  # 860,000 VND
+    assert not match(L("j", price=6000), w, vnd_per_jpy=172).matched  # 1,032,000 VND
+
+
+def test_jpy_range_on_vnd_only_listing_is_unknown() -> None:
+    r = match(L("v", price=None, display_price=500_000, display_currency="VND"), W(max_price=5000))
+    assert r.reasons == ["price_unknown"]
