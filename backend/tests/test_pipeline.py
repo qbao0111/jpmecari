@@ -145,3 +145,18 @@ def test_vnd_price_drop_crossing(env: Env) -> None:
     assert r.events[0]["target_currency"] == "VND" and r.events[0]["target_max_price"] == 1_000_000
     again = env.ingest.ingest([L("v", price=None, display_price=950_000, display_currency="VND")], [w], "companion", None)  # type: ignore[list-item]
     assert again.events == []
+
+
+def test_newest_on_page_is_first_within_one_batch(env) -> None:  # type: ignore[no-untyped-def]
+    """Mercari lists newest first; within one refresh the top card must sort first in the feed."""
+    from app.models.schemas import SearchQuery
+    from tests.conftest import L
+
+    env.watch(provider="companion", query=SearchQuery(keyword="IXY"))
+    env.scheduler.monitoring = True
+    env.scheduler.ingest_external("companion", SearchQuery(keyword="IXY"), [L("old1"), L("old2")])  # baseline
+    env.scheduler.ingest_external(
+        "companion", SearchQuery(keyword="IXY"), [L("top"), L("mid"), L("bottom"), L("old1"), L("old2")]
+    )
+    ids = [r["listing_id"] for r in env.db.query("SELECT listing_id FROM deal_events WHERE kind != 'baseline' ORDER BY id DESC")]
+    assert ids == ["top", "mid", "bottom"]

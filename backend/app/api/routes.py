@@ -337,8 +337,8 @@ async def listings(
 ) -> list[dict[str, Any]]:
     c = ctx(request)
     if feed == "all":
-        order = {"discovered": "l.first_seen_at DESC", "price": "l.price_jpy IS NULL, l.price_jpy ASC"}.get(
-            sort, "l.first_seen_at DESC"
+        order = {"discovered": "l.first_seen_at DESC, l.rowid DESC", "price": "l.price_jpy IS NULL, l.price_jpy ASC"}.get(
+            sort, "l.first_seen_at DESC, l.rowid DESC"
         )
         rows = c.db.query(
             "SELECT l.*, (SELECT e.watch_names FROM deal_events e WHERE e.marketplace = l.marketplace AND "

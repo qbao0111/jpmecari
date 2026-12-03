@@ -58,7 +58,9 @@ class IngestService:
         created_ids: list[int] = []
 
         with self.db.tx() as c:
-            for pos, li in enumerate(batch):
+            # Sources list newest first; insert bottom-up so the newest item on the page gets the
+            # highest row/event id and sorts first within a batch that shares one discovery time.
+            for pos, li in reversed(list(enumerate(batch))):
                 old = c.execute(
                     "SELECT price_jpy, display_price, display_currency FROM listings "
                     "WHERE marketplace = ? AND listing_id = ?",
