@@ -131,7 +131,7 @@ export function BenchmarkPage() {
                   <td className="td font-semibold">{s.new_deals ?? '—'}</td>
                   <td className="td">{s.duplicates ?? '—'}</td>
                   <td className="td">{fmtTime(s.alert_dispatched_at)}</td>
-                  <td className={`td ${s.outcome === 'ok' ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-600'}`} title={s.error ?? ''}>{s.outcome ?? '…'}{s.error ? ` — ${s.error.slice(0, 40)}` : ''}</td>
+                  <td className={`td ${s.outcome === 'ok' ? 'text-emerald-700 dark:text-emerald-400' : s.outcome === 'no_new_snapshot' ? 'text-zinc-500' : 'text-red-600'}`} title={s.outcome === 'no_new_snapshot' ? 'Trang Mercari giống hệt lần trước: không có tin mới, không tính là một lượt quét. Không phải lỗi.' : s.error ?? ''}>{s.outcome === 'no_new_snapshot' ? 'không đổi' : s.outcome ?? '…'}{s.error ? ` — ${s.error.slice(0, 40)}` : ''}</td>
                 </tr>
                 {open === s.id && (
                   <tr className="bg-zinc-50 dark:bg-zinc-900/60">
