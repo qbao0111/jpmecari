@@ -6,6 +6,9 @@ Local-first deal monitor for Mercari Japan (second-hand digital cameras). Runs o
 - UAT guide (Vietnamese): [docs/LOCAL_TEST_GUIDE.md](docs/LOCAL_TEST_GUIDE.md)
 - Status / handoff: [docs/HANDOFF.md](docs/HANDOFF.md)
 - Data-source research: [docs/DATA_SOURCE_FEASIBILITY.md](docs/DATA_SOURCE_FEASIBILITY.md)
+- Telegram notifications: [docs/TELEGRAM_SETUP.md](docs/TELEGRAM_SETUP.md) · [Phase C report](docs/PHASE_C_TELEGRAM_REPORT.md)
+
+**Alerts:** desktop notification + sound in the dashboard, and Telegram (official Bot API, local outbox, works with the dashboard closed while the backend runs).
 
 **Data sources:** `fixture` (synthetic), `companion` (manual — your own browser), `searchapi` (autonomous, paid third-party API, opt-in via `MH_SEARCHAPI_KEY`). There is no free, Mercari-authorized autonomous source.
 

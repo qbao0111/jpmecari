@@ -1,4 +1,4 @@
-# HANDOFF — Mercari Hunter (after Phase A.1, 2026-12-03)
+# HANDOFF — Mercari Hunter (after Phase C, 2026-12-04)
 
 ## Headline
 **Autonomous monitoring is still blocked on a data source.** No free, Mercari-authorized way to get fresh listings every 30 s exists. The only autonomous option is the optional paid third-party **SearchApi.io** provider, implemented but **not verified live** (needs the user's key and acceptance of its cost/terms). Companion mode is assisted *manual* monitoring and is not presented as autonomous.
@@ -17,18 +17,20 @@
 | Companion provider + userscript | done, verified with 15 real cards; **manual** |
 | SearchApi provider | done, unit-tested with mocked HTTP; **live unverified** |
 | Direct Mercari provider | **blocked** (help 900; private API) |
-| Telegram | deferred to Phase C |
+| Accessory filter (chargers, batteries, cases sold alone) | done, tested on 112 real titles |
+| Telegram notifications (outbox, retries, expiry, photo→text fallback, per-watch toggles) | done, 34 mocked tests; **live delivery unverified** — see docs/PHASE_C_TELEGRAM_REPORT.md |
 
 ## Architecture
-`backend/app`: `providers/` (fixture, companion, searchapi, mercari-blocked) → `scheduler/` (groups by query, budget, backoff, freshness) → `services/pipeline.py` (dedup, match, events) → `notifications/` (LocalNotifier → SSE) ; `repositories/` over SQLite migrations `001–003`; `api/routes.py`. `frontend/src`: React pages Monitor / Watchlists / Benchmark / Health / Settings.
+`backend/app`: `providers/` (fixture, companion, searchapi, mercari-blocked) → `scheduler/` (groups by query, budget, backoff, freshness) → `services/pipeline.py` (dedup, match, events) → `notifications/` (MultiNotifier → LocalNotifier SSE + TelegramService outbox/worker) ; `repositories/` over SQLite migrations `001–003`; `api/routes.py`. `frontend/src`: React pages Monitor / Watchlists / Benchmark / Health / Settings.
 
-## Tests (last runs)
-- pytest: 108 passed (incl. 14 SearchApi/freshness tests, all HTTP mocked); ruff + mypy clean.
-- vitest: 8 passed. Build OK.
-- Playwright e2e: 4 passed before Phase A.1 UI changes; not re-run after them (user asked to skip). A new assertion for the acquisition banner was added to `dashboard.spec.ts`.
+## Tests (last runs, 2026-12-04)
+- pytest: 166 passed (SearchApi, freshness, accessory filter, 34 Telegram tests; all external HTTP mocked); ruff + mypy clean.
+- vitest: 8 passed. Production build OK.
+- Playwright e2e: 4 passed (incl. acquisition banner and Telegram settings).
 
 ## Measured (fixture / companion, local)
 Request P50 0.26 ms · processing P50 0.73 ms / P95 1.27 ms · scheduler delay P50 5 ms / P95 7.7 ms · discovery→alert ≈ 1 ms · RSS ≈ 57 MB · 120 cards × 10 watches ≈ 22 ms · real companion batch (15 cards) 0.98 ms. Source freshness and creation→detection for SearchApi: not measured (no key).
+Telegram (mocked endpoint, real clock): detection→queued P50 7.5 ms / P95 9.2 ms; ingest time unchanged with 150 ms simulated Telegram latency.
 
 ## Known limitations
 - SearchApi cost scales with each distinct query (30 s ≈ 86 400 req/month/query).
@@ -37,5 +39,4 @@ Request P50 0.26 ms · processing P50 0.73 ms / P95 1.27 ms · scheduler delay P
 
 ## Next steps
 1. User decides on SearchApi: add `MH_SEARCHAPI_KEY` to `.env`, run one watch for a day at 60–120 s, read Benchmark → "fresh snapshot interval" and "creation → discovery".
-2. If acceptable, approve Phases A/B → Phase C (Telegram).
-3. Re-run Playwright e2e.
+2. Configure the Telegram bot (docs/TELEGRAM_SETUP.md), send a test message, then watch real delivery latency on Benchmark.
