@@ -89,6 +89,11 @@ test.describe.serial('dashboard', () => {
     await expect(page.getByTestId('sse-dot')).toHaveAttribute('title', /connected/);
     const n = await page.evaluate(async () => (await (await fetch('/api/alerts/test', { method: 'POST' })).json()).delivered_to_dashboards);
     expect(n).toBeGreaterThanOrEqual(1);
-    await expect(page.getByTestId('telegram-deferred')).toContainText('Phase C');
+    // Telegram section: off by default, cannot be enabled without token + chat ID (no real Telegram call).
+    await expect(page.getByTestId('telegram-settings')).toBeVisible();
+    await expect(page.getByTestId('tg-active')).toHaveText('đang tắt');
+    await page.getByTestId('tg-enabled').click();
+    await expect(page.getByRole('status').filter({ hasText: 'Cần bot token' })).toBeVisible();
+    await expect(page.getByTestId('tg-enabled')).not.toBeChecked();
   });
 });

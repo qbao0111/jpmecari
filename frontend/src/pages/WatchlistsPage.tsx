@@ -251,6 +251,11 @@ function WatchForm({ initial, id, onCancel, onSaved }: { initial: WatchIn; id: n
         <label className="flex items-center gap-1"><input type="checkbox" checked={w.notify} onChange={(e) => set('notify', e.target.checked)} /> báo deal mới</label>
         <label className="flex items-center gap-1"><input type="checkbox" checked={w.notify_price_drop} onChange={(e) => set('notify_price_drop', e.target.checked)} /> báo giảm giá qua ngưỡng</label>
         <label className="flex items-center gap-1"><input type="checkbox" checked={w.enabled} onChange={(e) => set('enabled', e.target.checked)} /> bật</label>
+        <span className="flex items-center gap-3 rounded border border-sky-200 px-2 py-1 dark:border-sky-900" title="Công tắc Telegram chung trong Cài đặt có quyền cao hơn">
+          <label className="flex items-center gap-1"><input type="checkbox" data-testid="wf-tg" checked={w.telegram_enabled ?? true} onChange={(e) => set('telegram_enabled', e.target.checked)} /> Telegram</label>
+          <label className="flex items-center gap-1"><input type="checkbox" disabled={!(w.telegram_enabled ?? true)} checked={w.telegram_new ?? true} onChange={(e) => set('telegram_new', e.target.checked)} /> deal mới</label>
+          <label className="flex items-center gap-1"><input type="checkbox" disabled={!(w.telegram_enabled ?? true)} checked={w.telegram_price_drop ?? true} onChange={(e) => set('telegram_price_drop', e.target.checked)} /> giảm giá</label>
+        </span>
         <div>
           <label className="label" htmlFor="wf-int">Chu kỳ yêu cầu (s)</label>
           <input id="wf-int" className="input num !w-24" type="number" min={5} max={3600} value={w.requested_interval_s} onChange={(e) => set('requested_interval_s', Number(e.target.value))} />

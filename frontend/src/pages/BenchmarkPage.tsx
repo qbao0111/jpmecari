@@ -83,6 +83,11 @@ export function BenchmarkPage() {
                 <Row name="Phát hiện → gửi cảnh báo" s={m.discovery_to_alert_ms} unit="ms" />
                 <Row name="Bắt đầu quét → gửi cảnh báo" s={m.scan_start_to_alert_ms} unit="ms" />
                 <Row name="Khoảng cách giữa 2 snapshot MỚI từ nguồn" s={m.fresh_snapshot_interval_s ?? { n: 0, p50: null, p95: null, max: null }} unit="s" note="Độ tươi thực của dữ liệu (không tính lượt xử lý không có dữ liệu mới)" />
+                {m.telegram && <>
+                  <Row name="Telegram: phát hiện → vào hàng đợi" s={m.telegram.queue_ms} unit="ms" note="Mục tiêu < 100 ms" />
+                  <Row name="Telegram: hàng đợi → Telegram nhận" s={m.telegram.delivery_ms} unit="ms" note="Phụ thuộc mạng và API Telegram" />
+                  <Row name="Telegram: phát hiện → Telegram nhận" s={m.telegram.total_ms} unit="ms" />
+                </>}
                 <Row name="Đăng bán → phát hiện (thời điểm đăng do nguồn cung cấp)" s={m.creation_to_discovery_s ?? { n: 0, p50: null, p95: null, max: null }} unit="s" note="Chỉ có với nguồn trả về created_at (SearchApi)" />
               </tbody>
             </table>
@@ -99,6 +104,12 @@ export function BenchmarkPage() {
             <div className="flex justify-between"><span>Cảnh báo đã gửi</span><b>{m.alerts_sent}</b></div>
             <div className="flex justify-between"><span>…khi không mở dashboard</span><b>{m.alerts_without_dashboard}</b></div>
             <div className="flex justify-between"><span>Sự kiện rate-limit</span><b>{m.rate_limit_events}</b></div>
+            {m.telegram && <>
+              <div className="flex justify-between pt-1"><span>Telegram đã gửi (ảnh / chữ)</span><b data-testid="tg-sent">{m.telegram.sent} ({m.telegram.photo} / {m.telegram.text})</b></div>
+              <div className="flex justify-between"><span>Telegram thất bại / không rõ</span><b>{m.telegram.failed} / {m.telegram.unknown}</b></div>
+              <div className="flex justify-between"><span>Telegram đang chờ / quá hạn / huỷ</span><b>{m.telegram.pending} / {m.telegram.expired} / {m.telegram.cancelled}</b></div>
+              <div className="flex justify-between"><span>Trùng lặp đã chặn (từ lúc khởi động)</span><b>{m.telegram.duplicates_prevented}</b></div>
+            </>}
             <div className="flex justify-between"><span>RAM tiến trình</span><b>{m.memory_rss_mb == null ? '—' : `${m.memory_rss_mb} MB`}</b></div>
             <div className="pt-1 text-zinc-500">Đăng bán → phát hiện: chỉ đo được khi nguồn trả về thời điểm đăng (SearchApi); companion và fixture không có. “Phát hiện lúc” là lúc ứng dụng thấy tin lần đầu, KHÔNG phải lúc đăng.</div>
           </div>

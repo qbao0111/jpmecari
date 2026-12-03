@@ -3,6 +3,7 @@ import { useApp } from '../App';
 import { api, type Settings } from '../services/api';
 import { beep, notificationSupport, requestNotificationPermission } from '../services/alerts';
 import { useT } from '../services/i18n';
+import { TelegramSettings } from '../components/TelegramSettings';
 
 export function SettingsPage() {
   const t = useT();
@@ -142,10 +143,7 @@ export function SettingsPage() {
         <p className="text-[12px] text-zinc-500">{settings?.searchapi?.pricing_note}</p>
       </section>
 
-      <section className="card space-y-1 p-3 lg:col-span-2">
-        <h2 className="font-semibold">Telegram</h2>
-        <p className="text-[12px] text-zinc-500" data-testid="telegram-deferred">{settings?.telegram.detail}</p>
-      </section>
+      <TelegramSettings />
     </div>
   );
 }

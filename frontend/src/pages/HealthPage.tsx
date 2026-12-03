@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useApp } from '../App';
 import { useNow } from '../hooks/useLive';
-import { api, type ProviderInfo, type ScanRow } from '../services/api';
+import { api, type ProviderInfo, type ScanRow, type TelegramStatus } from '../services/api';
 import { fmtAgo, fmtTime } from '../services/format';
 
 export function HealthPage() {
@@ -9,10 +9,12 @@ export function HealthPage() {
   const now = useNow();
   const [providers, setProviders] = useState<ProviderInfo[]>([]);
   const [logs, setLogs] = useState<{ records: Record<string, unknown>[]; rate_limit_events: ScanRow[] }>({ records: [], rate_limit_events: [] });
+  const [tg, setTg] = useState<TelegramStatus | null>(null);
   const load = useCallback(async () => {
-    const [p, l] = await Promise.all([api.providers(), api.logs()]);
+    const [p, l, t] = await Promise.all([api.providers(), api.logs(), api.telegram()]);
     setProviders(p);
     setLogs(l);
+    setTg(t);
   }, []);
   useEffect(() => {
     void load();
@@ -68,6 +70,8 @@ export function HealthPage() {
           </tbody>
         </table>
         <div className="px-3 py-2 text-[12px] text-zinc-500">
+          Telegram: <b data-testid="health-telegram">{tg ? (tg.active ? (tg.blocked_reason ? `dừng — ${tg.blocked_reason}` : 'hoạt động') : 'tắt') : '…'}</b>
+          {tg?.active && <> (chờ {tg.pending} · lỗi {tg.failed} · gửi gần nhất {tg.last_sent_at ? `${fmtAgo(tg.last_sent_at, now)} trước` : '—'})</>} ·{' '}
           Tab dashboard đang kết nối: {status?.dashboard_clients ?? 0} · Lô companion gần nhất: {fmtTime(status?.companion_last_batch)} · Cảnh báo dữ liệu cũ: {status?.stale.length ? status.stale.map((s) => s.group).join(', ') : 'không'}
         </div>
       </section>

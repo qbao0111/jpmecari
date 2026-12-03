@@ -29,6 +29,9 @@ export interface WatchIn {
   allow_unknown_condition: boolean;
   available_only: boolean;
   exclude_accessories: boolean;
+  telegram_enabled: boolean;
+  telegram_new: boolean;
+  telegram_price_drop: boolean;
   priority: number;
   notify: boolean;
   notify_price_drop: boolean;
@@ -197,6 +200,7 @@ export interface Metrics {
   autonomous_scans_ok?: number;
   synthetic_scans_ok?: number;
   no_new_snapshot?: number;
+  telegram?: TelegramMetrics;
   memory_rss_mb: number | null;
 }
 
@@ -209,7 +213,7 @@ export interface Settings {
   vnd_per_jpy: number | null;
   retention_days: number;
   stale_after_s: number;
-  telegram: { status: string; detail: string };
+  telegram: TelegramStatus;
   searchapi?: {
     configured: boolean;
     requests_this_process: number;
@@ -217,6 +221,42 @@ export interface Settings {
     requests_per_month_per_query: Record<string, number>;
     pricing_note: string;
   };
+}
+
+export interface TelegramStatus {
+  enabled: boolean;
+  token_set: boolean;
+  token_masked: string | null;
+  chat_id: string | null;
+  send_photos: boolean;
+  price_drop: boolean;
+  health: boolean;
+  expire_s: number;
+  active: boolean;
+  connection: { ok: boolean | null; bot?: string; error?: string; checked_at?: string };
+  blocked_reason: string | null;
+  last_sent_at: string | null;
+  pending: number;
+  failed: number;
+  unknown: number;
+  expired: number;
+  sent: number;
+  duplicates_prevented: number;
+}
+
+export interface TelegramMetrics {
+  queue_ms: Stat;
+  delivery_ms: Stat;
+  total_ms: Stat;
+  photo: number;
+  text: number;
+  sent: number;
+  failed: number;
+  pending: number;
+  expired: number;
+  unknown: number;
+  cancelled: number;
+  duplicates_prevented: number;
 }
 
 export interface ProviderInfo {
@@ -318,6 +358,16 @@ export const api = {
   settings: () => req<Settings>('GET', '/api/settings'),
   saveSettings: (s: Partial<Settings>) => req<Settings>('PUT', '/api/settings', s),
   testAlert: () => req<{ delivered_to_dashboards: number }>('POST', '/api/alerts/test'),
+  telegram: () => req<TelegramStatus>('GET', '/api/telegram'),
+  saveTelegram: (body: Partial<{ enabled: boolean; bot_token: string; chat_id: string; send_photos: boolean; price_drop: boolean; health: boolean; expire_s: number }>) =>
+    req<TelegramStatus>('PUT', '/api/telegram', body),
+  telegramVerify: () => req<{ ok: boolean | null; bot?: string; error?: string }>('POST', '/api/telegram/verify'),
+  telegramDetectChat: () =>
+    req<{ ok: boolean; candidates: { chat_id: string; name: string; username?: string }[]; saved: string | null; error: string | null }>(
+      'POST',
+      '/api/telegram/detect-chat',
+    ),
+  telegramTest: () => req<{ ok: boolean; status: string; error: string | null; delivery_ms: number | null }>('POST', '/api/telegram/test'),
   logs: () =>
     req<{ records: Record<string, unknown>[]; rate_limit_events: ScanRow[] }>('GET', '/api/logs'),
 };
@@ -351,6 +401,9 @@ export function emptyWatch(provider = 'fixture', interval = 30, currency: Curren
     allow_unknown_condition: true,
     available_only: true,
     exclude_accessories: true,
+    telegram_enabled: true,
+    telegram_new: true,
+    telegram_price_drop: true,
     priority: 0,
     notify: true,
     notify_price_drop: true,
