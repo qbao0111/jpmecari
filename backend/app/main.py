@@ -23,6 +23,7 @@ from app.providers.base import Provider
 from app.providers.companion import CompanionProvider
 from app.providers.fixture import FixtureProvider
 from app.providers.mercari import MercariProvider
+from app.providers.searchapi import SearchApiProvider
 from app.repositories.scans import ScanRepository
 from app.repositories.settings import SettingsRepository
 from app.repositories.watches import WatchRepository
@@ -55,6 +56,7 @@ def build_context(config: Config, clock: Clock | None = None, providers: dict[st
         "fixture": FixtureProvider(simulate=config.fixture_simulate),
         "companion": CompanionProvider(),
         "mercari": MercariProvider(),
+        "searchapi": SearchApiProvider(config.searchapi_key, config.searchapi_max_per_hour),
     }
     watches = WatchRepository(db, clock)
     settings = SettingsRepository(db)
@@ -65,6 +67,7 @@ def build_context(config: Config, clock: Clock | None = None, providers: dict[st
         db, providers, watches, settings, scans, IngestService(db, clock), LocalNotifier(db, bus, clock), bus, clock
     )
     register_secret(config.dashboard_token)
+    register_secret(config.searchapi_key)
     register_secret(settings.secret("companion_token"))
     return Context(config, clock, db, bus, providers, watches, settings, scans, scheduler)
 
@@ -105,6 +108,10 @@ def create_app(
             if retention_task:
                 retention_task.cancel()
             await ctx.scheduler.stop()
+            for p in ctx.providers.values():
+                closer = getattr(p, "aclose", None)
+                if closer:
+                    await closer()
             ctx.db.close()
             log.info("stopped")
 
@@ -121,6 +128,9 @@ def create_app(
             if supplied != token:
                 return JSONResponse({"detail": "unauthorized"}, status_code=401)
         resp: Response = await call_next(request)
+        if token and request.query_params.get("token") == token and not path.startswith("/api/"):
+            # Opening the dashboard once with ?token=... stores it for the SPA's API calls.
+            resp.set_cookie("mh_token", token, httponly=True, samesite="strict")
         resp.headers.setdefault("X-Content-Type-Options", "nosniff")
         resp.headers.setdefault("Referrer-Policy", "no-referrer")
         resp.headers.setdefault("X-Frame-Options", "DENY")

@@ -83,7 +83,12 @@ async def status(request: Request) -> dict[str, Any]:
         "unread": q1("SELECT COUNT(*) n FROM deal_events WHERE kind != 'baseline' AND reviewed_at IS NULL")["n"],  # type: ignore[index]
         "scans_total": q1("SELECT COUNT(*) n FROM scans")["n"],  # type: ignore[index]
     }
-    last_ok = q1("SELECT * FROM scans WHERE outcome = 'ok' ORDER BY id DESC LIMIT 1")
+    last_ok = q1("SELECT * FROM scans WHERE outcome = 'ok' AND source_fresh = 1 ORDER BY id DESC LIMIT 1")
+    last_market = q1(
+        "SELECT * FROM scans WHERE outcome = 'ok' AND source_fresh = 1 AND acquisition IN ('autonomous', 'manual') "
+        "ORDER BY id DESC LIMIT 1"
+    )
+    s["last_marketplace_scan"] = dict(last_market) if last_market else None
     last_any = q1("SELECT * FROM scans ORDER BY id DESC LIMIT 1")
     s["last_successful_scan"] = dict(last_ok) if last_ok else None
     s["last_scan"] = dict(last_any) if last_any else None
@@ -456,6 +461,16 @@ async def get_settings(request: Request) -> dict[str, Any]:
     d = c.settings.get().model_dump()
     d["companion_token_set"] = True
     d["telegram"] = {"status": "deferred", "detail": "Telegram sẽ làm ở Phase C sau khi bạn duyệt Phase A/B."}
+    sa = c.providers.get("searchapi")
+    if sa is not None:
+        per_month = {s: round(30 * 86400 / s) for s in (30, 60, 90, 120)}
+        d["searchapi"] = {
+            "configured": bool(getattr(sa, "configured", False)),
+            "requests_this_process": getattr(sa, "requests_made", 0),
+            "max_requests_per_hour": getattr(sa, "max_requests_per_hour", None),
+            "requests_per_month_per_query": per_month,
+            "pricing_note": "Bảng giá searchapi.io (12/2026): Developer $40/10k, Production $100/35k, BigData $250/100k request/tháng; dùng thử 100 request miễn phí.",
+        }
     return d
 
 

@@ -25,6 +25,10 @@ SCAN_CSV_COLUMNS = [
     "alert_dispatched_at",
     "outcome",
     "error",
+    "acquisition",
+    "source_fresh",
+    "snapshot_hash",
+    "newest_created_at",
 ]
 
 

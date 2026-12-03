@@ -79,7 +79,7 @@ def test_scan_now_and_feeds_and_csv(client: TestClient) -> None:
     csv = client.get("/api/scans.csv")
     assert csv.status_code == 200 and "request_ms" in csv.text.splitlines()[0]
     m = client.get("/api/metrics").json()
-    assert m["scans_ok"] == 1 and m["creation_to_discovery"] is None
+    assert m["scans_ok"] == 1 and m["creation_to_discovery_s"]["n"] == 0
     assert client.get("/api/metrics.csv").status_code == 200
 
 
@@ -150,3 +150,12 @@ def test_dashboard_token_enforced(tmp_path: Path) -> None:
 def test_security_headers(client: TestClient) -> None:
     r = client.get("/api/health")
     assert r.headers["x-content-type-options"] == "nosniff" and r.headers["x-frame-options"] == "DENY"
+
+
+def test_token_query_sets_cookie_for_spa(tmp_path: Path) -> None:
+    app = create_app(make_config(tmp_path, host="0.0.0.0", dashboard_token="s3cret-token"), clock=FakeClock(),
+                     run_scheduler=False)
+    with TestClient(app) as c:
+        r = c.get("/?token=s3cret-token")
+        assert "mh_token" in r.cookies or "mh_token" in c.cookies
+        assert c.get("/api/status").status_code == 200

@@ -71,6 +71,7 @@ export function SettingsPage() {
             <select id="s-prov" className="input" value={form.default_provider} onChange={(e) => set('default_provider', e.target.value)}>
               <option value="fixture">fixture</option>
               <option value="companion">companion</option>
+              <option value="searchapi">searchapi</option>
               <option value="mercari">mercari (bị chặn)</option>
             </select>
           </div>
@@ -114,6 +115,31 @@ export function SettingsPage() {
           <li>Mở đúng URL đó trên Mercari trong trình duyệt. Mỗi lần bạn tải lại trang, các tin hiển thị được gửi về 127.0.0.1.</li>
         </ol>
         <p className="text-[12px] text-zinc-500">Userscript không tự tải lại trang và không gửi request nào tới Mercari. Nếu Mercari hiển thị giá bằng VND (do vị trí của bạn), hãy đặt tỷ giá ở trên để lọc theo giá JPY (ước tính).</p>
+      </section>
+
+      <section className="card space-y-1 p-3 lg:col-span-2" data-testid="searchapi-settings">
+        <h2 className="font-semibold">Nguồn tự động: SearchApi.io (tùy chọn, trả phí)</h2>
+        <p className="text-[12px]">
+          Trạng thái:{' '}
+          <b className={settings?.searchapi?.configured ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400'}>
+            {settings?.searchapi?.configured ? 'đã có API key (key không bao giờ hiển thị ở đây)' : 'chưa cấu hình — nguồn searchapi bị khóa, không gửi request'}
+          </b>
+          {settings?.searchapi && <> · request từ lúc khởi động: <b className="num">{settings.searchapi.requests_this_process}</b> · giới hạn/giờ: <b className="num">{settings.searchapi.max_requests_per_hour ?? '—'}</b></>}
+        </p>
+        <p className="text-[12px] text-zinc-500">
+          Bên thứ ba, KHÔNG liên kết hay được Mercari cho phép. Thêm <code>MH_SEARCHAPI_KEY=…</code> vào file <code>.env</code> rồi khởi động lại. Bạn chịu chi phí và điều khoản của SearchApi.
+        </p>
+        {settings?.searchapi && (
+          <table className="text-[12px] num">
+            <thead><tr><th className="th">Chu kỳ / 1 tìm kiếm</th><th className="th text-right">Request / tháng</th></tr></thead>
+            <tbody>
+              {Object.entries(settings.searchapi.requests_per_month_per_query).map(([s, n]) => (
+                <tr key={s}><td className="td">{s}s</td><td className="td text-right">{n.toLocaleString('vi-VN')}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+        <p className="text-[12px] text-zinc-500">{settings?.searchapi?.pricing_note}</p>
       </section>
 
       <section className="card space-y-1 p-3 lg:col-span-2">

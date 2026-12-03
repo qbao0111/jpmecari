@@ -23,13 +23,16 @@ export function HealthPage() {
       <section className="card overflow-x-auto">
         <table className="w-full min-w-[800px] text-[12px]" data-testid="provider-table">
           <thead className="border-b border-zinc-200 dark:border-zinc-800">
-            <tr><th className="th">Nguồn</th><th className="th">Chế độ</th><th className="th">Sức khỏe</th><th className="th">Chu kỳ tối thiểu</th><th className="th">Trường dữ liệu</th><th className="th">Mô tả</th><th className="th" /></tr>
+            <tr><th className="th">Nguồn</th><th className="th">Chế độ</th><th className="th">Thu thập</th><th className="th">Cần người</th><th className="th">Snapshot mới gần nhất</th><th className="th">Sức khỏe</th><th className="th">Chu kỳ tối thiểu</th><th className="th">Trường dữ liệu</th><th className="th">Mô tả</th><th className="th" /></tr>
           </thead>
           <tbody>
             {providers.map((p) => (
               <tr key={p.name} className="border-b border-zinc-100 dark:border-zinc-800/70" data-testid={`provider-${p.name}`}>
                 <td className="td font-medium">{p.label}</td>
                 <td className="td uppercase">{p.mode}</td>
+                <td className="td">{p.acquisition ?? '—'}</td>
+                <td className={`td ${p.requires_human_interaction ? 'font-semibold text-amber-700 dark:text-amber-400' : ''}`}>{p.requires_human_interaction ? 'có' : 'không'}</td>
+                <td className="td num">{(() => { const a = status?.acquisition?.providers.find((x) => x.provider === p.name); return a?.last_fresh_snapshot_at ? `${fmtTime(a.last_fresh_snapshot_at)} (${fmtAgo(a.last_fresh_snapshot_at, now)})${a.receiving_fresh_data ? '' : ' · cũ'}` : '—'; })()}</td>
                 <td className={`td ${p.health.ok ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-600'}`}>{p.health.status}{p.paused ? ` · tạm dừng: ${p.paused}` : ''}</td>
                 <td className="td num">{p.supports_polling ? `${p.min_interval_s}s` : 'không quét tự động'}</td>
                 <td className="td">{p.fields.join(', ') || '—'}{!p.creation_timestamp && <div className="text-zinc-500">không có thời điểm đăng</div>}</td>

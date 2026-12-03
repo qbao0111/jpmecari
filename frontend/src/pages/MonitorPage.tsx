@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useApp } from '../App';
+import { AcquisitionBanner } from '../components/AcquisitionBanner';
 import { ListingList } from '../components/ListingList';
 import { useNow } from '../hooks/useLive';
 import { api, emptyWatch, type Currency, type ListingRow, type Watch } from '../services/api';
@@ -65,6 +66,7 @@ export function MonitorPage() {
 
   return (
     <div className="space-y-3">
+      <AcquisitionBanner acq={status?.acquisition} monitoring={!!status?.monitoring} now={now} />
       {modes.includes('fixture') && (
         <div className="rounded border border-violet-300 bg-violet-50 px-3 py-2 text-violet-900 dark:border-violet-800 dark:bg-violet-950/40 dark:text-violet-200" data-testid="fixture-warning">
           {t('fixtureWarning')}
@@ -90,7 +92,7 @@ export function MonitorPage() {
         <Stat label="Trạng thái" testid="stat-status" value={status ? t(status.overall) : '…'} sub={`${status?.counts.active_watches ?? 0} watch hoạt động`} tone={status?.overall === 'blocked' ? 'bad' : status?.overall === 'degraded' ? 'warn' : undefined} />
         <Stat label={`${t('requested')} / ${t('effective')}`} testid="stat-interval" value={g ? `${g.requested_interval_s}s / ${g.effective_interval_s}s` : '—'} sub={g && g.effective_interval_s > g.requested_interval_s ? 'bị giới hạn bởi nguồn/ngân sách' : g ? g.provider : 'không có nhóm quét tự động'} />
         <Stat label={t('nextScan')} testid="stat-countdown" value={g?.state === 'scanning' ? 'đang quét…' : countdown != null ? `${countdown}s` : '—'} sub={g?.backoff_until ? `backoff tới ${fmtTime(g.backoff_until)}` : g?.state} />
-        <Stat label={t('lastSuccess')} value={fmtTime(lastOk?.finished_at ?? lastOk?.started_at)} sub={lastOk ? `${fmtAgo(lastOk.started_at, now)} trước` : undefined} />
+        <Stat label={`${t('lastSuccess')} (dữ liệu mới)`} value={fmtTime(lastOk?.finished_at ?? lastOk?.started_at)} sub={lastOk ? `${fmtAgo(lastOk.started_at, now)} trước` : undefined} />
         <Stat label={t('totalScans')} testid="stat-total-scans" value={status?.counts.scans_total ?? 0} sub={`hôm nay: ${status?.counts.matches_today ?? 0} deal`} />
         <Stat label={`${t('retrieved')} / ${t('newListings')}`} testid="stat-last-counts" value={last ? `${last.retrieved ?? 0} / ${last.new_count ?? 0}` : '—'} sub={last ? `${t('matched')} ${last.matched ?? 0} · ${t('duplicates')} ${last.duplicates ?? 0}` : undefined} />
         <Stat label={`${t('requestTime')} / ${t('processingTime')}`} value={last ? `${fmtMs(last.request_ms)}` : '—'} sub={last ? `xử lý ${fmtMs(last.processing_ms)}` : undefined} />
@@ -218,6 +220,7 @@ function QuickAdd({ onAdded }: { onAdded: () => void }) {
         <select id="qa-prov" className="input" value={prov} onChange={(e) => setProvider(e.target.value)}>
           <option value="fixture">fixture (dữ liệu mẫu)</option>
           <option value="companion">companion (trình duyệt của bạn)</option>
+          <option value="searchapi">searchapi (tự động, trả phí — cần API key)</option>
           <option value="mercari">mercari (bị chặn)</option>
         </select>
       </div>

@@ -179,6 +179,7 @@ function WatchForm({ initial, id, onCancel, onSaved }: { initial: WatchIn; id: n
           <select id="wf-provider" className="input" value={w.provider} onChange={(e) => set('provider', e.target.value)}>
             <option value="fixture">fixture</option>
             <option value="companion">companion</option>
+            <option value="searchapi">searchapi</option>
             <option value="mercari">mercari (bị chặn)</option>
           </select>
         </div>

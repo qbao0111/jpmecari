@@ -13,13 +13,14 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import hashlib
 import logging
 import math
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Any
 
-from app.clock import Clock, iso
+from app.clock import Clock, iso, parse_iso
 from app.db import Database
 from app.events import EventBus
 from app.models.schemas import Listing, SearchQuery, Watch
@@ -153,7 +154,12 @@ class Scheduler:
                 )
             else:
                 g.watch_ids = [w.id for w in ws]
-                g.requested_interval_s = requested
+                if requested != g.requested_interval_s:
+                    g.requested_interval_s = requested
+                    # Interval changed: reschedule from the last actual start (never earlier than now).
+                    if g.last_started and not g.in_flight and g.next_due:
+                        new_due = g.last_started + timedelta(seconds=self.effective_interval(g))
+                        g.next_due = max(new_due, self.clock.now())
         s = self.settings.get()
         self.bucket.per_hour = s.request_budget_per_hour
 
@@ -341,7 +347,10 @@ class Scheduler:
         watches: list[Watch],
         request_ms: float | None,
         http_status: int | None,
+        snapshot: str | None = None,
     ) -> ScanOutcome:
+        acquisition = self.providers[provider].capabilities().acquisition
+        newest = max((li.created_at_source for li in listings if li.created_at_source), default=None)
         res = self.ingest.ingest(listings, watches, provider, scan_id, self.settings.get().vnd_per_jpy)
         dispatched = self.notifier.dispatch(res.events)
         self.scans.finish(
@@ -357,6 +366,10 @@ class Scheduler:
             duplicates=res.duplicates,
             alert_dispatched_at=dispatched,
             outcome="ok",
+            acquisition=acquisition,
+            source_fresh=1,
+            snapshot_hash=snapshot or snapshot_hash(listings),
+            newest_created_at=newest,
         )
         row = self.scans.recent(1)[0] if scan_id else None
         self.bus.publish("scan", row)
@@ -395,6 +408,8 @@ class Scheduler:
             http_status=status,
             outcome=outcome,
             error=g.last_error,
+            acquisition=self.providers[g.provider].capabilities().acquisition,
+            source_fresh=0,
         )
         log.warning("scan failed", extra={"group": g.key, "outcome": outcome, "error": g.last_error})
         self.bus.publish("scan", self.scans.recent(1)[0])
@@ -406,7 +421,22 @@ class Scheduler:
         watches = [w for w in self.watches.list(enabled_only=True) if w.query_key == query_key]
         now = self.clock.now()
         scan_id = self.scans.start(query_key, provider, "companion", [w.id for w in watches], None, iso(now))
-        outcome = self._finish_success(scan_id, provider, listings, watches, None, None)
+        snap = snapshot_hash(listings)
+        prev = self.db.query_one(
+            "SELECT snapshot_hash FROM scans WHERE group_key = ? AND id < ? AND source_fresh = 1 ORDER BY id DESC LIMIT 1",
+            (query_key, scan_id),
+        )
+        if prev and prev["snapshot_hash"] == snap:
+            # Same result page as last time (e.g. the tab re-rendered): processing happened,
+            # but no new source data was acquired → not a marketplace scan.
+            self.scans.finish(
+                scan_id, finished_at=iso(self.clock.now()), retrieved=len(listings), outcome="no_new_snapshot",
+                acquisition="manual", source_fresh=0, snapshot_hash=snap,
+            )
+            self.bus.publish("scan", self.scans.recent(1)[0])
+            return {"scan_id": scan_id, "watches": [w.name for w in watches], "retrieved": len(listings), "new": 0,
+                    "matched": 0, "new_deals": 0, "processing_ms": 0.0, "fresh": False}
+        outcome = self._finish_success(scan_id, provider, listings, watches, None, None, snap)
         res = outcome.result
         assert res
         return {
@@ -417,6 +447,7 @@ class Scheduler:
             "matched": res.matched,
             "new_deals": len(res.events),
             "processing_ms": round(res.processing_ms, 2),
+            "fresh": True,
         }
 
     # ---------- status ----------
@@ -468,8 +499,63 @@ class Scheduler:
         return {
             "monitoring": self.monitoring,
             "overall": overall,
+            "acquisition": self.acquisition_status(),
             "data_modes": data_modes,
             "paused_providers": self.paused_providers,
             "groups": groups,
             "now": iso(now),
         }
+
+    def acquisition_status(self) -> dict[str, Any]:
+        """Is anything acquiring fresh marketplace data WITHOUT a human? (the key business question)"""
+        now = self.clock.now()
+        providers: list[dict[str, Any]] = []
+        used = sorted({w.provider for w in self.watches.list(enabled_only=True)})
+        for name in used:
+            p = self.providers.get(name)
+            if not p:
+                continue
+            caps = p.capabilities()
+            row = self.db.query_one(
+                "SELECT MAX(started_at) t FROM scans WHERE provider = ? AND source_fresh = 1", (name,)
+            )
+            last_fresh = row["t"] if row else None
+            intervals = [self.effective_interval(g) for g in self.groups.values() if g.provider == name]
+            expected = min(intervals) if intervals else None
+            age = (now - parse_iso(last_fresh)).total_seconds() if last_fresh else None
+            stale_after = max(self.settings.get().stale_after_s, 3 * expected) if expected else self.settings.get().stale_after_s
+            receiving = (
+                self.monitoring
+                and caps.mode not in (ProviderMode.BLOCKED,)
+                and name not in self.paused_providers
+                and age is not None
+                and age <= stale_after
+            )
+            providers.append(
+                {
+                    "provider": name,
+                    "label": caps.label,
+                    "mode": caps.mode.value,
+                    "acquisition": caps.acquisition,
+                    "requires_human_interaction": caps.requires_human_interaction,
+                    "last_fresh_snapshot_at": last_fresh,
+                    "age_s": round(age) if age is not None else None,
+                    "expected_interval_s": expected,
+                    "receiving_fresh_data": receiving,
+                }
+            )
+        autonomous = [
+            p for p in providers if p["acquisition"] == "autonomous" and p["mode"] == ProviderMode.LIVE.value
+        ]
+        return {
+            "providers": providers,
+            "autonomous_configured": bool(autonomous),
+            "autonomous_receiving": any(p["receiving_fresh_data"] for p in autonomous),
+            "requires_human_interaction": any(p["requires_human_interaction"] for p in providers),
+            "synthetic_only": bool(providers) and all(p["acquisition"] == "synthetic" for p in providers),
+        }
+
+
+def snapshot_hash(listings: list[Listing]) -> str:
+    raw = "|".join(f"{li.marketplace}:{li.listing_id}:{li.price_jpy}:{li.display_price}" for li in listings)
+    return hashlib.sha1(raw.encode()).hexdigest()[:16]

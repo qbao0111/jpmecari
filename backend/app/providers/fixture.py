@@ -59,6 +59,8 @@ class FixtureProvider(Provider):
             fields=["title", "price_jpy", "condition", "status"],
             creation_timestamp=False,
             description="Dữ liệu giả lập để kiểm thử. KHÔNG phải dữ liệu thật từ Mercari.",
+            acquisition="synthetic",
+            requires_human_interaction=False,
         )
 
     async def health(self) -> ProviderHealth:

@@ -1,0 +1,14 @@
+# Optional (Linux/VPS). Inside the container the app binds 0.0.0.0, so MH_DASHBOARD_TOKEN is
+# REQUIRED (the app refuses to start without it). The host port is published on 127.0.0.1 only;
+# put an authenticated reverse proxy / VPN in front before exposing it further.
+services:
+  mercari-hunter:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8765:8765"
+    environment:
+      MH_DASHBOARD_TOKEN: ${MH_DASHBOARD_TOKEN:?set MH_DASHBOARD_TOKEN in .env}
+      MH_DEFAULT_PROVIDER: ${MH_DEFAULT_PROVIDER:-fixture}
+    volumes:
+      - ./data:/data

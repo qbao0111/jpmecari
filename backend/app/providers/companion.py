@@ -135,6 +135,8 @@ class CompanionProvider(Provider):
                 "Đọc kết quả từ trang tìm kiếm Mercari bạn tự mở trong trình duyệt (userscript). "
                 "Ứng dụng không gửi request nào tới Mercari. Dữ liệu mới chỉ khi bạn tải lại trang."
             ),
+            acquisition="manual",
+            requires_human_interaction=True,
         )
 
     async def health(self) -> ProviderHealth:

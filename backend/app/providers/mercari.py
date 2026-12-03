@@ -41,6 +41,8 @@ class MercariProvider(Provider):
             fields=[],
             creation_timestamp=False,
             description=BLOCKED_REASON,
+            acquisition="none",
+            requires_human_interaction=False,
         )
 
     async def health(self) -> ProviderHealth:

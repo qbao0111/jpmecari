@@ -73,3 +73,34 @@ Observed:
 - Using browser extensions/userscripts on Mercari is the user's own decision; the script does
   not auto-refresh or send requests to Mercari, by design. Do not modify it to auto-reload the
   page: that would be automated access.
+
+---
+
+# Phase A.1 — Autonomous monitoring blocker (2026-12-03)
+
+Goal: fresh Mercari data every ~30 s **without the user touching Mercari**. Companion mode does not meet this (it needs the user to reload the page).
+
+| Option | Autonomous? | Permitted? | 30 s? | Verdict |
+|---|---|---|---|---|
+| Mercari saved-search alerts (help 239) | yes | yes (official) | **no** — email 1–2×/day or every 3 days, LINE daily, real-time push only to the phone app | Not a source the app can read; useful only as a phone backup |
+| Mercari official public API | — | — | — | Does not exist for buyers |
+| Direct requests to jp.mercari.com / api.mercari.jp | yes | **no** — help 900 forbids access by means other than Mercari's interface; private API needs DPoP-signed tokens | — | Excluded |
+| Open-source repos (e.g. `mercari-watches`, `mercari` PyPI) | yes | **no** — they forge DPoP JWTs against the private API; no license | — | Excluded (private-API reverse engineering) |
+| Browser auto-refresh (extension / userscript reloading the page) | yes | **not verifiable as permitted** — automated access ≠ "Mercari's interface"; no written permission | — | **Not implemented.** Companion never auto-refreshes |
+| **SearchApi.io `mercari_jp_search`** | yes | Documented commercial API. **Not affiliated with or authorized by Mercari**; their ToS makes the customer responsible / indemnify them | yes (needs ≥ BigData plan for 30 s) | **Only viable autonomous option.** Implemented as opt-in provider `searchapi` |
+
+## SearchApi details
+- `GET https://www.searchapi.io/api/v1/search?engine=mercari_jp_search&q=…&sort_by=newest` (key sent as `Authorization: Bearer`, never in URL/logs).
+- Results include `item_id, title, link, extracted_price, condition, status, thumbnail, created_at` → real **listing → detection latency** can be measured.
+- Errors: 400/401/429/500/503; failed requests are not billed. Hourly cap ≈ 20 % of monthly plan credits.
+- Pricing (12/2026): Developer $40/10k, Production $100/35k, BigData $250/100k requests/month; 100 free trial requests.
+- Volume per search query: 30 s ≈ 86 400/month (BigData), 60 s ≈ 43 200 (BigData), 120 s ≈ 21 600 (Production). Each extra distinct query multiplies this.
+- Freshness depends on SearchApi's own fetch (seconds-level per their docs) — **not verified live**: no key was available in this phase.
+
+## Freshness semantics now enforced by the app
+- Each scan records `acquisition` (autonomous / manual / synthetic), `source_fresh`, `snapshot_hash`, `newest_created_at`.
+- A companion batch identical to the previous snapshot is stored as `no_new_snapshot` and is **not** counted as a marketplace scan.
+- "Last successful scan" = last scan with fresh source data. Dashboard banner states whether data is autonomous, whether a human is required, the last fresh snapshot time, and warns when fresh data stops (age > max(stale_after, 3 × interval)).
+
+## Conclusion
+**No free, Mercari-authorized autonomous source exists.** Autonomous monitoring is possible only via the paid third-party SearchApi, at the user's own cost and legal risk, and is unverified until the user adds a key. Without it the MVP is *assisted manual* monitoring (companion) — not autonomous.

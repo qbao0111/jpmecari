@@ -227,3 +227,18 @@ def test_fixture_mode_capabilities() -> None:
 
     assert FixtureProvider().capabilities().mode == ProviderMode.FIXTURE
     assert MercariProvider().capabilities().mode == ProviderMode.BLOCKED
+
+
+async def test_changing_interval_reschedules_from_last_start(env: Env) -> None:
+    w = env.watch(requested_interval_s=30)
+    env.settings.update(request_budget_per_hour=3600)
+    env.scheduler.set_monitoring(True)
+    await run_tick(env)
+    from app.models.schemas import WatchIn
+
+    env.watches.update(w.id, WatchIn(**{**w.model_dump(include=set(WatchIn.model_fields)), "requested_interval_s": 5}))
+    env.clock.advance(5)
+    assert len(await run_tick(env)) == 1  # not waiting for the old 30 s slot
+    env.watches.update(w.id, WatchIn(**{**w.model_dump(include=set(WatchIn.model_fields)), "requested_interval_s": 120}))
+    env.clock.advance(60)
+    assert await run_tick(env) == []  # slower interval applies immediately too

@@ -33,6 +33,8 @@ class ProviderCapabilities:
     fields: list[str]
     creation_timestamp: bool
     description: str
+    acquisition: str = "none"  # autonomous | manual | synthetic | none
+    requires_human_interaction: bool = False
 
     def to_dict(self) -> dict[str, object]:
         d = asdict(self)

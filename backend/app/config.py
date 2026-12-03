@@ -32,6 +32,8 @@ class Config:
     fixture_simulate: bool
     log_level: str
     frontend_dist: Path
+    searchapi_key: str | None = None
+    searchapi_max_per_hour: int = 120
 
     @property
     def is_loopback(self) -> bool:
@@ -58,4 +60,6 @@ def load_config(env_file: Path | None = None) -> Config:
         fixture_simulate=os.environ.get("MH_FIXTURE_SIMULATE", "1") not in ("0", "false", "no"),
         log_level=os.environ.get("MH_LOG_LEVEL", "INFO"),
         frontend_dist=ROOT / "frontend" / "dist",
+        searchapi_key=os.environ.get("MH_SEARCHAPI_KEY") or None,
+        searchapi_max_per_hour=int(os.environ.get("MH_SEARCHAPI_MAX_PER_HOUR", "120")),
     )

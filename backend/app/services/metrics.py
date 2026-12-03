@@ -92,6 +92,27 @@ def compute_metrics(db: Database, clock: Clock, hours: float = 24, group_key: st
                     (parse_iso(er["alert_dispatched_at"]) - parse_iso(er["started_at"])).total_seconds() * 1000
                 )
 
+    # Listing creation (as reported by the source) → first discovery, for genuinely new deals only.
+    creation_lat: list[float] = []
+    for cr in db.query(
+        "SELECT l.created_at_source, l.first_seen_at FROM deal_events e JOIN listings l "
+        "ON l.marketplace = e.marketplace AND l.listing_id = e.listing_id "
+        "WHERE e.kind = 'new' AND l.created_at_source IS NOT NULL AND e.created_at >= ?",
+        (since,),
+    ):
+        d = (parse_iso(cr["first_seen_at"]) - parse_iso(cr["created_at_source"])).total_seconds()
+        if d >= 0:
+            creation_lat.append(d)
+    # Gap between consecutive FRESH snapshots per group (actual source acquisition frequency).
+    fresh_gaps: list[float] = []
+    last_fresh: dict[str, datetime] = {}
+    for r in rows:
+        if r["outcome"] == "ok" and r.get("source_fresh"):
+            t = parse_iso(r["started_at"])
+            if r["group_key"] in last_fresh:
+                fresh_gaps.append((t - last_fresh[r["group_key"]]).total_seconds())
+            last_fresh[r["group_key"]] = t
+
     last_hour = iso(clock.now() - timedelta(hours=1))
     return {
         "window_hours": hours,
@@ -109,7 +130,12 @@ def compute_metrics(db: Database, clock: Clock, hours: float = 24, group_key: st
         "alerts_sent": len(alert_lat),
         "alerts_without_dashboard": sum(1 for r in ev_rows if r["alert_dispatched_at"] and not r["alert_clients"]),
         "rate_limit_events": sum(1 for r in rows if r["outcome"] == "rate_limited"),
-        "creation_to_discovery": None,  # no provider supplies reliable creation timestamps
+        "creation_to_discovery_s": _stats(creation_lat),
+        "fresh_snapshot_interval_s": _stats(fresh_gaps),
+        "marketplace_scans_ok": sum(1 for r in ok if r.get("source_fresh") and r.get("acquisition") in ("autonomous", "manual")),
+        "autonomous_scans_ok": sum(1 for r in ok if r.get("source_fresh") and r.get("acquisition") == "autonomous"),
+        "synthetic_scans_ok": sum(1 for r in ok if r.get("acquisition") == "synthetic"),
+        "no_new_snapshot": sum(1 for r in rows if r["outcome"] == "no_new_snapshot"),
         "memory_rss_mb": memory_rss_mb(),
     }
 

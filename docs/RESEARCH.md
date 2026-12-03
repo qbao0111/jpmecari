@@ -77,3 +77,9 @@ feed. Useful features to copy conceptually: exclude lists, price in local curren
    prevent duplicate instances.
 5. **Local alerts first** (SSE → browser Notification + WebAudio beep). Telegram is deferred
    (Phase C) behind a `Notifier` interface.
+
+## Phase A.1 addendum (2026-12-03)
+- Mercari help 239: saved-search notifications = email / app push (phone only) / LINE; no web or PC delivery, not near-real-time except phone push.
+- `mercari-watches` and similar repos use the private `api.mercari.jp/v2/entities:search` with generated DPoP JWTs → excluded (reverse engineering, no license).
+- Browser auto-refresh: cannot be verified as permitted under help 900 → not built.
+- SearchApi.io offers a documented `mercari_jp_search` engine with `created_at`; third-party, paid, not Mercari-authorized. Built as opt-in `searchapi` provider. See DATA_SOURCE_FEASIBILITY.md § Phase A.1.

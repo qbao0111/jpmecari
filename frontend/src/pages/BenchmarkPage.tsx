@@ -82,6 +82,8 @@ export function BenchmarkPage() {
                 <Row name="Chu kỳ thực tế giữa 2 lần quét" s={m.effective_interval_s} unit="s" note="Companion: = nhịp bạn tải lại trang" />
                 <Row name="Phát hiện → gửi cảnh báo" s={m.discovery_to_alert_ms} unit="ms" />
                 <Row name="Bắt đầu quét → gửi cảnh báo" s={m.scan_start_to_alert_ms} unit="ms" />
+                <Row name="Khoảng cách giữa 2 snapshot MỚI từ nguồn" s={m.fresh_snapshot_interval_s ?? { n: 0, p50: null, p95: null, max: null }} unit="s" note="Độ tươi thực của dữ liệu (không tính lượt xử lý không có dữ liệu mới)" />
+                <Row name="Đăng bán → phát hiện (thời điểm đăng do nguồn cung cấp)" s={m.creation_to_discovery_s ?? { n: 0, p50: null, p95: null, max: null }} unit="s" note="Chỉ có với nguồn trả về created_at (SearchApi)" />
               </tbody>
             </table>
           </div>
@@ -89,12 +91,16 @@ export function BenchmarkPage() {
             <div className="flex justify-between"><span>Tổng lượt quét</span><b>{m.scans_total}</b></div>
             <div className="flex justify-between"><span>Thành công / lỗi</span><b>{m.scans_ok} / {m.scans_failed}</b></div>
             <div className="flex justify-between"><span>Tỉ lệ lỗi</span><b>{m.error_rate == null ? '—' : `${(m.error_rate * 100).toFixed(1)}%`}</b></div>
+            <div className="flex justify-between"><span>Quét Mercari thật có dữ liệu mới</span><b data-testid="marketplace-scans">{m.marketplace_scans_ok ?? 0}</b></div>
+            <div className="flex justify-between"><span>…trong đó tự động (không cần người)</span><b data-testid="autonomous-scans">{m.autonomous_scans_ok ?? 0}</b></div>
+            <div className="flex justify-between"><span>Lượt dữ liệu mẫu (fixture)</span><b>{m.synthetic_scans_ok ?? 0}</b></div>
+            <div className="flex justify-between"><span>Lô trùng snapshot cũ (không tính là quét)</span><b>{m.no_new_snapshot ?? 0}</b></div>
             <div className="flex justify-between"><span>Lượt quét giờ qua</span><b>{m.scans_last_hour}</b></div>
             <div className="flex justify-between"><span>Cảnh báo đã gửi</span><b>{m.alerts_sent}</b></div>
             <div className="flex justify-between"><span>…khi không mở dashboard</span><b>{m.alerts_without_dashboard}</b></div>
             <div className="flex justify-between"><span>Sự kiện rate-limit</span><b>{m.rate_limit_events}</b></div>
             <div className="flex justify-between"><span>RAM tiến trình</span><b>{m.memory_rss_mb == null ? '—' : `${m.memory_rss_mb} MB`}</b></div>
-            <div className="pt-1 text-zinc-500">Đăng bán → phát hiện: không đo được (nguồn không cung cấp thời điểm đăng thật). “Phát hiện lúc” là lúc ứng dụng thấy tin lần đầu, KHÔNG phải lúc đăng.</div>
+            <div className="pt-1 text-zinc-500">Đăng bán → phát hiện: chỉ đo được khi nguồn trả về thời điểm đăng (SearchApi); companion và fixture không có. “Phát hiện lúc” là lúc ứng dụng thấy tin lần đầu, KHÔNG phải lúc đăng.</div>
           </div>
         </div>
       )}

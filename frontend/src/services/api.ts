@@ -115,6 +115,30 @@ export interface ScanRow {
   alert_dispatched_at: string | null;
   outcome: string | null;
   error: string | null;
+  acquisition?: string | null;
+  source_fresh?: number | null;
+  snapshot_hash?: string | null;
+  newest_created_at?: string | null;
+}
+
+export interface AcquisitionProvider {
+  provider: string;
+  label: string;
+  mode: string;
+  acquisition: 'autonomous' | 'manual' | 'synthetic' | 'none';
+  requires_human_interaction: boolean;
+  last_fresh_snapshot_at: string | null;
+  age_s: number | null;
+  expected_interval_s: number | null;
+  receiving_fresh_data: boolean;
+}
+
+export interface Acquisition {
+  providers: AcquisitionProvider[];
+  autonomous_configured: boolean;
+  autonomous_receiving: boolean;
+  requires_human_interaction: boolean;
+  synthetic_only: boolean;
 }
 
 export interface Status {
@@ -135,6 +159,8 @@ export interface Status {
   };
   last_successful_scan: ScanRow | null;
   last_scan: ScanRow | null;
+  last_marketplace_scan?: ScanRow | null;
+  acquisition?: Acquisition;
   companion_last_batch: string | null;
   stale: { group: string; age_s: number | null }[];
   recent_errors: ScanRow[];
@@ -164,7 +190,12 @@ export interface Metrics {
   alerts_sent: number;
   alerts_without_dashboard: number;
   rate_limit_events: number;
-  creation_to_discovery: null;
+  creation_to_discovery_s?: Stat;
+  fresh_snapshot_interval_s?: Stat;
+  marketplace_scans_ok?: number;
+  autonomous_scans_ok?: number;
+  synthetic_scans_ok?: number;
+  no_new_snapshot?: number;
   memory_rss_mb: number | null;
 }
 
@@ -178,6 +209,13 @@ export interface Settings {
   retention_days: number;
   stale_after_s: number;
   telegram: { status: string; detail: string };
+  searchapi?: {
+    configured: boolean;
+    requests_this_process: number;
+    max_requests_per_hour: number | null;
+    requests_per_month_per_query: Record<string, number>;
+    pricing_note: string;
+  };
 }
 
 export interface ProviderInfo {
@@ -190,6 +228,8 @@ export interface ProviderInfo {
   fields: string[];
   creation_timestamp: boolean;
   description: string;
+  acquisition?: string;
+  requires_human_interaction?: boolean;
   health: { ok: boolean; status: string; detail: string };
   paused: string | null;
 }
