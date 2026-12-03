@@ -148,6 +148,8 @@ def format_deal(ev: dict[str, Any], vnd_per_jpy: float | None, limit: int = CAPT
     vnd_shown = ev.get("display_price") if ev.get("display_currency") == "VND" else None
 
     lines: list[str] = []
+    if ev.get("is_sample"):
+        lines.append("🧪 <b>TIN THỬ</b> — deal thật đã phát hiện trước đó, gửi lại để kiểm tra (không phải tin mới)")
     if ev.get("is_fixture"):
         lines.append("🧪 <b>DỮ LIỆU MẪU — không phải tin Mercari thật</b>")
     lines.append(f"<b>{_e(header)}</b>")
@@ -414,7 +416,7 @@ class TelegramService(Notifier):
         method_used = "text"
         note: str | None = None
         try:
-            if row["kind"] in DEAL_KINDS:
+            if row["kind"] in DEAL_KINDS or row["kind"] == "sample":
                 msg_id, method_used, note = await self._send_deal(row)
             else:
                 res = await self.client().call(
@@ -439,6 +441,8 @@ class TelegramService(Notifier):
         ev = get_event(self.db, row["event_id"]) if row["event_id"] else None
         if not ev:
             raise TelegramError("sự kiện deal không còn trong DB", "bad_request")
+        if row["kind"] == "sample":
+            ev["is_sample"] = True
         s = self.settings.get()
         chat = s.telegram_chat_id
         markup = deal_button(ev)
@@ -539,6 +543,31 @@ class TelegramService(Notifier):
         out = dict(o) if o else {"last_error": None, "delivery_ms": None}
         return {"ok": status == "sent", "status": status, "error": out["last_error"], "delivery_ms": out["delivery_ms"]}
 
+    async def send_sample_deal(self) -> dict[str, Any]:
+        """Re-send the most recent REAL detected deal (labelled TIN THỬ) through the normal deal path."""
+        if not self.configured():
+            return {"ok": False, "status": "failed", "error": "Cần bot token và Chat ID trước."}
+        r = self.db.query_one(
+            "SELECT e.id FROM deal_events e JOIN listings l ON l.marketplace = e.marketplace AND l.listing_id = e.listing_id "
+            "ORDER BY l.is_fixture ASC, (e.kind != 'baseline') DESC, (l.thumbnail_url IS NOT NULL) DESC, e.id DESC LIMIT 1"
+        )
+        if not r:
+            return {"ok": False, "status": "failed", "error": "Chưa có deal nào trong DB để gửi thử. Hãy quét ít nhất một lần."}
+        self.blocked_reason = None
+        ts = iso(self.clock.now())
+        cur = self.db.execute(
+            "INSERT INTO telegram_outbox (event_id, kind, dedup_key, status, attempts, created_at, detected_at, "
+            "next_attempt_at, queue_ms) VALUES (?, 'sample', ?, 'sending', 1, ?, ?, ?, 0)",
+            (r["id"], f"sample:{uuid.uuid4().hex}", ts, ts, ts),
+        )
+        row_ = self.db.query_one("SELECT * FROM telegram_outbox WHERE id = ?", (cur.lastrowid,))
+        assert row_ is not None
+        status = await self._attempt(dict(row_))
+        o = self.db.query_one("SELECT last_error, delivery_ms, delivery_method FROM telegram_outbox WHERE id = ?", (cur.lastrowid,))
+        out = dict(o) if o else {}
+        return {"ok": status == "sent", "status": status, "error": out.get("last_error"),
+                "delivery_ms": out.get("delivery_ms"), "method": out.get("delivery_method")}
+
     # ----- health notifications -----
     def check_health(self) -> None:
         s = self.settings.get()
@@ -595,7 +624,7 @@ class TelegramService(Notifier):
 def outbox_metrics(db: Database, since: str) -> dict[str, Any]:
     from app.services.metrics import _stats
 
-    rows = [dict(r) for r in db.query("SELECT * FROM telegram_outbox WHERE created_at >= ? AND kind != 'test'", (since,))]
+    rows = [dict(r) for r in db.query("SELECT * FROM telegram_outbox WHERE created_at >= ? AND kind NOT IN ('test', 'sample')", (since,))]
     sent = [r for r in rows if r["status"] == "sent"]
     deals = [r for r in rows if r["kind"] in DEAL_KINDS]
     by = {s: sum(1 for r in rows if r["status"] == s) for s in ("sent", "failed", "pending", "expired", "unknown", "cancelled")}

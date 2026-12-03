@@ -643,6 +643,11 @@ async def telegram_test(request: Request) -> dict[str, Any]:
     return await ctx(request).telegram.send_test()
 
 
+@router.post("/telegram/test-deal")
+async def telegram_test_deal(request: Request) -> dict[str, Any]:
+    return await ctx(request).telegram.send_sample_deal()
+
+
 @router.get("/telegram/outbox")
 async def telegram_outbox(request: Request, limit: int = Query(50, ge=1, le=500)) -> list[dict[str, Any]]:
     rows = ctx(request).db.query(

@@ -105,6 +105,10 @@ export function TelegramSettings() {
               const r = await api.telegramTest();
               setMsg(r.ok ? { ok: true, text: `Đã gửi tin thử (${r.delivery_ms != null ? Math.round(r.delivery_ms) : '?'} ms). Kiểm tra Telegram.` } : { ok: false, text: `Gửi thử thất bại (${r.status}): ${r.error ?? ''}` });
             })}>{busy === 'test' ? 'Đang gửi…' : 'Gửi tin thử'}</button>
+            <button className="btn" data-testid="tg-test-deal" title="Gửi lại deal thật gần nhất app đã phát hiện, có ảnh, giá và nút Mercari — ghi rõ là TIN THỬ" disabled={!st.token_set || !st.chat_id || busy !== null} onClick={() => run('deal', async () => {
+              const r = await api.telegramTestDeal();
+              setMsg(r.ok ? { ok: true, text: `Đã gửi 1 deal thử (${r.method === 'photo' ? 'kèm ảnh' : 'dạng chữ'}, ${r.delivery_ms != null ? Math.round(r.delivery_ms) : '?'} ms).` } : { ok: false, text: `Gửi deal thử thất bại (${r.status}): ${r.error ?? ''}` });
+            })}>{busy === 'deal' ? 'Đang gửi…' : 'Gửi thử 1 deal'}</button>
           </div>
         </div>
 

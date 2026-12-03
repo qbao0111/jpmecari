@@ -385,6 +385,18 @@ async def test_test_notification(env: Env) -> None:
     assert (await tg2.send_test())["ok"] is False
 
 
+async def test_sample_deal_resends_a_real_deal_labelled(env: Env) -> None:
+    tg, fake = setup(env, enabled=False)
+    assert (await tg.send_sample_deal())["ok"] is False  # nothing detected yet
+    companion_watch(env, name="IXY")
+    ingest(env, [item("m9", title="Canon IXY 650 本体", thumbnail_url="https://static.mercdn.net/t.jpg")])  # baseline only
+    r = await tg.send_sample_deal()
+    method, body = fake.calls[-1]
+    assert r["ok"] and r["method"] == "photo" and method == "sendPhoto"
+    assert "TIN THỬ" in body["caption"] and "Canon IXY 650 本体" in body["caption"]
+    assert compute_metrics(env.db, env.clock, 1)["telegram"]["sent"] == 0  # not counted as a real delivery
+
+
 async def test_health_notification_on_stale_source(env: Env) -> None:
     tg, fake = setup(env)
     env.settings.update(telegram_health=True)

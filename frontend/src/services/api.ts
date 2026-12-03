@@ -367,6 +367,8 @@ export const api = {
       'POST',
       '/api/telegram/detect-chat',
     ),
+  telegramTestDeal: () =>
+    req<{ ok: boolean; status: string; error: string | null; delivery_ms: number | null; method?: string | null }>('POST', '/api/telegram/test-deal'),
   telegramTest: () => req<{ ok: boolean; status: string; error: string | null; delivery_ms: number | null }>('POST', '/api/telegram/test'),
   logs: () =>
     req<{ records: Record<string, unknown>[]; rate_limit_events: ScanRow[] }>('GET', '/api/logs'),
