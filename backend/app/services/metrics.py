@@ -10,6 +10,12 @@ from app.clock import Clock, iso, parse_iso
 from app.db import Database
 
 
+def outbox_metrics(db: Database, since: str) -> dict[str, Any]:
+    from app.notifications.telegram import outbox_metrics as _m
+
+    return _m(db, since)
+
+
 def percentile(values: list[float], p: float) -> float | None:
     """Nearest-rank-with-interpolation percentile; None for empty input."""
     if not values:
@@ -136,6 +142,7 @@ def compute_metrics(db: Database, clock: Clock, hours: float = 24, group_key: st
         "autonomous_scans_ok": sum(1 for r in ok if r.get("source_fresh") and r.get("acquisition") == "autonomous"),
         "synthetic_scans_ok": sum(1 for r in ok if r.get("acquisition") == "synthetic"),
         "no_new_snapshot": sum(1 for r in rows if r["outcome"] == "no_new_snapshot"),
+        "telegram": outbox_metrics(db, since),
         "memory_rss_mb": memory_rss_mb(),
     }
 
@@ -162,4 +169,5 @@ def apply_retention(db: Database, clock: Clock, days: int) -> dict[str, int]:
             "DELETE FROM deal_events WHERE kind = 'baseline' AND NOT EXISTS (SELECT 1 FROM listings l "
             "WHERE l.marketplace = deal_events.marketplace AND l.listing_id = deal_events.listing_id)"
         )
+        c.execute("DELETE FROM telegram_outbox WHERE created_at < ?", (cutoff,))
     return {"scan_items": a, "scans": b, "listings": d}

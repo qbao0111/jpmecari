@@ -34,6 +34,8 @@ class Config:
     frontend_dist: Path
     searchapi_key: str | None = None
     searchapi_max_per_hour: int = 120
+    telegram_bot_token: str | None = None
+    telegram_chat_id: str | None = None
 
     @property
     def is_loopback(self) -> bool:
@@ -62,4 +64,6 @@ def load_config(env_file: Path | None = None) -> Config:
         frontend_dist=ROOT / "frontend" / "dist",
         searchapi_key=os.environ.get("MH_SEARCHAPI_KEY") or None,
         searchapi_max_per_hour=int(os.environ.get("MH_SEARCHAPI_MAX_PER_HOUR", "120")),
+        telegram_bot_token=os.environ.get("TELEGRAM_BOT_TOKEN") or None,
+        telegram_chat_id=os.environ.get("TELEGRAM_CHAT_ID") or None,
     )

@@ -8,6 +8,7 @@ import logging
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse, Response
@@ -18,7 +19,8 @@ from app.config import Config, load_config
 from app.db import Database
 from app.events import EventBus
 from app.logging_setup import register_secret
-from app.notifications.base import LocalNotifier
+from app.notifications.base import LocalNotifier, MultiNotifier
+from app.notifications.telegram import TelegramService
 from app.providers.base import Provider
 from app.providers.companion import CompanionProvider
 from app.providers.fixture import FixtureProvider
@@ -45,9 +47,15 @@ class Context:
     settings: SettingsRepository
     scans: ScanRepository
     scheduler: Scheduler
+    telegram: TelegramService
 
 
-def build_context(config: Config, clock: Clock | None = None, providers: dict[str, Provider] | None = None) -> Context:
+def build_context(
+    config: Config,
+    clock: Clock | None = None,
+    providers: dict[str, Provider] | None = None,
+    telegram_transport: Any = None,
+) -> Context:
     clock = clock or Clock()
     db = Database(config.db_path)
     db.migrate()
@@ -63,13 +71,17 @@ def build_context(config: Config, clock: Clock | None = None, providers: dict[st
     if not db.query_one("SELECT 1 FROM settings WHERE key = 'default_provider'"):
         settings.update(default_provider=config.default_provider)
     scans = ScanRepository(db)
-    scheduler = Scheduler(
-        db, providers, watches, settings, scans, IngestService(db, clock), LocalNotifier(db, bus, clock), bus, clock
+    telegram = TelegramService(
+        db, settings, watches, clock, telegram_transport, config.telegram_bot_token, config.telegram_chat_id
     )
+    notifier = MultiNotifier(LocalNotifier(db, bus, clock), telegram)
+    scheduler = Scheduler(db, providers, watches, settings, scans, IngestService(db, clock), notifier, bus, clock)
+    telegram.is_monitoring = lambda: scheduler.monitoring
+    telegram.acquisition = scheduler.acquisition_status
     register_secret(config.dashboard_token)
     register_secret(config.searchapi_key)
     register_secret(settings.secret("companion_token"))
-    return Context(config, clock, db, bus, providers, watches, settings, scans, scheduler)
+    return Context(config, clock, db, bus, providers, watches, settings, scans, scheduler, telegram)
 
 
 def create_app(
@@ -77,6 +89,7 @@ def create_app(
     clock: Clock | None = None,
     providers: dict[str, Provider] | None = None,
     run_scheduler: bool = True,
+    telegram_transport: Any = None,
 ) -> FastAPI:
     config = config or load_config()
     if not config.is_loopback and not config.dashboard_token:
@@ -84,13 +97,14 @@ def create_app(
             "Refusing to bind a non-loopback address without MH_DASHBOARD_TOKEN. "
             "Set MH_HOST=127.0.0.1 or configure a token."
         )
-    ctx = build_context(config, clock, providers)
+    ctx = build_context(config, clock, providers, telegram_transport)
 
     @contextlib.asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         retention_task = None
         if run_scheduler:
             await ctx.scheduler.start()
+            await ctx.telegram.start()
 
             async def retention_loop() -> None:
                 while True:
@@ -108,6 +122,7 @@ def create_app(
             if retention_task:
                 retention_task.cancel()
             await ctx.scheduler.stop()
+            await ctx.telegram.stop()
             for p in ctx.providers.values():
                 closer = getattr(p, "aclose", None)
                 if closer:

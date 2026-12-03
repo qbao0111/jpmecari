@@ -27,6 +27,9 @@ def _row_to_watch(r: sqlite3.Row) -> Watch:
         allow_unknown_condition=bool(r["allow_unknown_condition"]),
         available_only=bool(r["available_only"]),
         exclude_accessories=bool(r["exclude_accessories"]),
+        telegram_enabled=bool(r["telegram_enabled"]),
+        telegram_new=bool(r["telegram_new"]),
+        telegram_price_drop=bool(r["telegram_price_drop"]),
         priority=r["priority"],
         notify=bool(r["notify"]),
         notify_price_drop=bool(r["notify_price_drop"]),
@@ -76,12 +79,16 @@ class WatchRepository:
             w.requested_interval_s,
             int(w.enabled),
             int(w.exclude_accessories),
+            int(w.telegram_enabled),
+            int(w.telegram_new),
+            int(w.telegram_price_drop),
         )
 
     _COLS = (
         "name, provider, search_url, query_json, query_key, include_keywords, include_mode, "
         "exclude_keywords, price_currency, min_price, max_price, conditions, allow_unknown_condition, "
-        "available_only, priority, notify, notify_price_drop, requested_interval_s, enabled, exclude_accessories"
+        "available_only, priority, notify, notify_price_drop, requested_interval_s, enabled, exclude_accessories, "
+        "telegram_enabled, telegram_new, telegram_price_drop"
     )
 
     def create(self, w: WatchIn) -> Watch:
@@ -89,7 +96,7 @@ class WatchRepository:
         with self.db.tx() as c:
             cur = c.execute(
                 f"INSERT INTO watches ({self._COLS}, baseline_done, created_at, updated_at) "
-                f"VALUES ({','.join('?' * 20)}, 0, ?, ?)",
+                f"VALUES ({','.join('?' * 23)}, 0, ?, ?)",
                 (*self._values(w), now, now),
             )
             wid = int(cur.lastrowid or 0)

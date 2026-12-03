@@ -20,9 +20,17 @@ class RuntimeSettings(BaseModel):
     vnd_per_jpy: float | None = Field(default=None, gt=0, le=10000)
     retention_days: int = Field(default=30, ge=1, le=365)
     stale_after_s: int = Field(default=600, ge=30, le=86400)
+    # Telegram (Phase C). The bot token is a secret (see set_secret), never part of these settings.
+    telegram_enabled: bool = False
+    telegram_chat_id: str | None = Field(default=None, max_length=40, pattern=r"^(-?\d{1,20}|@[A-Za-z][A-Za-z0-9_]{4,31})$")
+    telegram_send_photos: bool = True
+    telegram_price_drop: bool = True
+    telegram_health: bool = False
+    telegram_expire_s: int = Field(default=300, ge=30, le=86400)
 
 
-EDITABLE = set(RuntimeSettings.model_fields) - {"monitoring_enabled"}
+TELEGRAM_FIELDS = {k for k in RuntimeSettings.model_fields if k.startswith("telegram_")}
+EDITABLE = set(RuntimeSettings.model_fields) - {"monitoring_enabled"} - TELEGRAM_FIELDS
 
 
 class SettingsRepository:
@@ -47,6 +55,19 @@ class SettingsRepository:
                     (k, json.dumps(getattr(validated, k))),
                 )
         return validated
+
+    def get_secret(self, key: str) -> str | None:
+        r = self.db.query_one("SELECT value FROM settings WHERE key = ?", (f"secret:{key}",))
+        return str(json.loads(r["value"])) if r else None
+
+    def set_secret(self, key: str, value: str | None) -> None:
+        if value:
+            self.db.execute(
+                "INSERT INTO settings(key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                (f"secret:{key}", json.dumps(value)),
+            )
+        else:
+            self.db.execute("DELETE FROM settings WHERE key = ?", (f"secret:{key}",))
 
     def secret(self, key: str) -> str:
         """Generated local secret (e.g. companion token); created on first use."""

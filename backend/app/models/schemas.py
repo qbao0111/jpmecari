@@ -106,6 +106,9 @@ class WatchIn(BaseModel):
     allow_unknown_condition: bool = True
     available_only: bool = True
     exclude_accessories: bool = True
+    telegram_enabled: bool = True
+    telegram_new: bool = True
+    telegram_price_drop: bool = True
     priority: int = Field(default=0, ge=0, le=10)
     notify: bool = True
     notify_price_drop: bool = True

@@ -1,11 +1,9 @@
-"""Notification channels. Local (SSE → browser) is implemented; Telegram is deferred (Phase C).
-
-A future TelegramNotifier should use a persistent outbox table with bounded retries and record
-ambiguous outcomes (timeout after send) as `unknown`, not `delivered`.
-"""
+"""Notification channels: LocalNotifier (SSE → browser) and TelegramService (notifications/telegram.py),
+combined by MultiNotifier. Every channel only queues; none may block the scan path."""
 
 from __future__ import annotations
 
+import logging
 from abc import ABC, abstractmethod
 from typing import Any
 
@@ -46,4 +44,24 @@ class LocalNotifier(Notifier):
                 "UPDATE deal_events SET alert_dispatched_at = ?, alert_clients = ? WHERE id = ?",
                 (ts, clients, ev["event_id"]),
             )
+        return ts
+
+
+class MultiNotifier(Notifier):
+    """Local first (its timestamp is the scan's alert_dispatched_at), then the other channels.
+    A failing secondary channel never affects local alerts or the scan."""
+
+    name = "multi"
+
+    def __init__(self, local: Notifier, *others: Notifier) -> None:
+        self.local = local
+        self.others = list(others)
+
+    def dispatch(self, events: list[dict[str, Any]]) -> str | None:
+        ts = self.local.dispatch(events)
+        for n in self.others:
+            try:
+                n.dispatch(events)
+            except Exception:  # noqa: BLE001
+                logging.getLogger("mh.notify").exception("notifier failed", extra={"notifier": n.name})
         return ts

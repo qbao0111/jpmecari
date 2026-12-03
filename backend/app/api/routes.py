@@ -166,6 +166,7 @@ async def monitor_start(request: Request) -> dict[str, Any]:
 async def monitor_stop(request: Request) -> dict[str, Any]:
     c = ctx(request)
     c.scheduler.set_monitoring(False)
+    c.telegram.wake()  # drop queued deal notifications instead of sending them stale later
     return c.scheduler.status()
 
 
@@ -422,7 +423,9 @@ async def scans_csv(request: Request, limit: int = Query(5000, ge=1, le=100000))
 @router.get("/metrics")
 async def metrics(request: Request, hours: float = Query(24, gt=0, le=24 * 30), group_key: str | None = None) -> dict[str, Any]:
     c = ctx(request)
-    return compute_metrics(c.db, c.clock, hours, group_key)
+    m = compute_metrics(c.db, c.clock, hours, group_key)
+    m["telegram"]["duplicates_prevented"] = c.telegram.duplicates_prevented
+    return m
 
 
 @router.get("/metrics.csv")
@@ -460,7 +463,7 @@ async def get_settings(request: Request) -> dict[str, Any]:
     c = ctx(request)
     d = c.settings.get().model_dump()
     d["companion_token_set"] = True
-    d["telegram"] = {"status": "deferred", "detail": "Telegram sẽ làm ở Phase C sau khi bạn duyệt Phase A/B."}
+    d["telegram"] = c.telegram.status()
     sa = c.providers.get("searchapi")
     if sa is not None:
         per_month = {s: round(30 * 86400 / s) for s in (30, 60, 90, 120)}
@@ -571,3 +574,81 @@ async def stream(request: Request) -> StreamingResponse:
     )
 
 
+
+
+# ---------------- telegram ----------------
+class TelegramIn(BaseModel):
+    enabled: bool | None = None
+    bot_token: str | None = Field(default=None, max_length=100)  # "" clears it
+    chat_id: str | None = Field(default=None, max_length=40)  # "" clears it
+    send_photos: bool | None = None
+    price_drop: bool | None = None
+    health: bool | None = None
+    expire_s: int | None = Field(default=None, ge=30, le=86400)
+
+
+@router.get("/telegram")
+async def telegram_status(request: Request) -> dict[str, Any]:
+    return ctx(request).telegram.status()
+
+
+@router.put("/telegram")
+async def telegram_update(body: TelegramIn, request: Request) -> dict[str, Any]:
+    c = ctx(request)
+    tg = c.telegram
+    if body.bot_token is not None:
+        try:
+            tg.set_token(body.bot_token.strip() or None)
+        except ValueError as e:
+            raise HTTPException(422, str(e)) from None
+    changes: dict[str, Any] = {}
+    if body.chat_id is not None:
+        changes["telegram_chat_id"] = body.chat_id.strip() or None
+    for k in ("send_photos", "price_drop", "health", "expire_s"):
+        v = getattr(body, k)
+        if v is not None:
+            changes[f"telegram_{k}"] = v
+    if body.enabled is not None:
+        changes["telegram_enabled"] = body.enabled
+    try:
+        if changes:
+            c.settings.update(**changes)
+    except ValueError:
+        raise HTTPException(422, "Chat ID không hợp lệ (số, ví dụ 123456789, hoặc @tenkenh)") from None
+    if c.settings.get().telegram_enabled and not tg.configured():
+        c.settings.update(telegram_enabled=False)
+        raise HTTPException(422, "Cần bot token và Chat ID trước khi bật Telegram.")
+    tg.settings_changed()
+    return tg.status()
+
+
+@router.post("/telegram/verify")
+async def telegram_verify(request: Request) -> dict[str, Any]:
+    c = ctx(request)
+    if not c.telegram.token:
+        raise HTTPException(422, "Chưa nhập bot token.")
+    return await c.telegram.verify()
+
+
+@router.post("/telegram/detect-chat")
+async def telegram_detect_chat(request: Request) -> dict[str, Any]:
+    c = ctx(request)
+    if not c.telegram.token:
+        raise HTTPException(422, "Chưa nhập bot token.")
+    return await c.telegram.detect_chat()
+
+
+@router.post("/telegram/test")
+async def telegram_test(request: Request) -> dict[str, Any]:
+    return await ctx(request).telegram.send_test()
+
+
+@router.get("/telegram/outbox")
+async def telegram_outbox(request: Request, limit: int = Query(50, ge=1, le=500)) -> list[dict[str, Any]]:
+    rows = ctx(request).db.query(
+        "SELECT id, event_id, kind, status, attempts, created_at, detected_at, next_attempt_at, sent_at, "
+        "message_id, delivery_method, last_error, queue_ms, delivery_ms, total_ms FROM telegram_outbox "
+        "ORDER BY id DESC LIMIT ?",
+        (limit,),
+    )
+    return [dict(r) for r in rows]

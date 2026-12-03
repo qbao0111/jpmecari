@@ -105,7 +105,7 @@ def test_settings_validation(client: TestClient) -> None:
     assert client.put("/api/settings", json={"request_budget_per_hour": 0}).status_code == 422
     assert client.put("/api/settings", json={"default_provider": "x"}).status_code == 422
     s = client.get("/api/settings").json()
-    assert "companion_token" not in s and s["telegram"]["status"] == "deferred"
+    assert "companion_token" not in s and s["telegram"]["enabled"] is False and s["telegram"]["token_masked"] is None
 
 
 def test_companion_ingest_flow(client: TestClient) -> None:

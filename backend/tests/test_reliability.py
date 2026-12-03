@@ -42,7 +42,7 @@ def test_migrations_idempotent(tmp_path: Path) -> None:
     from app.db import Database
 
     db = Database(tmp_path / "m.db")
-    assert db.migrate() == ["001_init.sql", "002_price_currency.sql", "003_freshness.sql", "004_exclude_accessories.sql"]
+    assert db.migrate() == ["001_init.sql", "002_price_currency.sql", "003_freshness.sql", "004_exclude_accessories.sql", "005_telegram.sql"]
     assert db.migrate() == []
     assert db.query_one("PRAGMA journal_mode")[0] == "wal"  # type: ignore[index]
 
