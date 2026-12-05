@@ -36,7 +36,7 @@ start "Mercari Hunter backend" /min /d "%~dp0backend" "%~dp0.venv\Scripts\python
 set /a tries=0
 :wait
 set /a tries+=1
-timeout /t 1 /nobreak >nul
+"%SystemRoot%\System32\timeout.exe" /t 1 /nobreak >nul
 curl.exe -s -f -o nul "%URL%api/health" >nul 2>&1
 if not errorlevel 1 goto :ready
 if %tries% lss 40 goto :wait
