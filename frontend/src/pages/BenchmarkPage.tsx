@@ -22,7 +22,7 @@ export function BenchmarkPage() {
   const [m, setM] = useState<Metrics | null>(null);
   const [scans, setScans] = useState<ScanRow[]>([]);
   const [open, setOpen] = useState<number | null>(null);
-  const [items, setItems] = useState<(ListingRow & { position: number; is_new: number; observed_price: number | null })[]>([]);
+  const [items, setItems] = useState<(ListingRow & { position: number; is_new: number; observed_price: number | null; same_as_scan?: number })[]>([]);
   const [msg, setMsg] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -148,6 +148,8 @@ export function BenchmarkPage() {
                   <tr className="bg-zinc-50 dark:bg-zinc-900/60">
                     <td colSpan={16} className="px-3 py-2">
                       <div className="mb-1 font-medium">Ảnh chụp kết quả (thứ tự nguồn trả về) — {items.length} tin</div>
+                      {items[0]?.same_as_scan != null && <div className="mb-1 text-[12px] text-zinc-500">Trang giống hệt lượt #{items[0].same_as_scan} nên không lưu lại — đang hiển thị ảnh chụp của lượt đó. Không có tin mới.</div>}
+                      {!items.length && s.outcome === 'no_new_snapshot' && <div className="mb-1 text-[12px] text-zinc-500">Trang giống hệt lần trước nên không lưu lại (không có tin mới).</div>}
                       <ol className="max-h-72 space-y-0.5 overflow-y-auto">
                         {items.map((it) => (
                           <li key={it.position} className="flex gap-2">

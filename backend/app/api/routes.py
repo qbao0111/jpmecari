@@ -402,7 +402,18 @@ async def scans(request: Request, limit: int = Query(200, ge=1, le=2000), group_
 
 @router.get("/scans/{scan_id}/items")
 async def scan_items(scan_id: int, request: Request) -> list[dict[str, Any]]:
-    return ctx(request).scans.items(scan_id)
+    c = ctx(request)
+    s = c.db.query_one("SELECT group_key, outcome, snapshot_hash FROM scans WHERE id = ?", (scan_id,))
+    if s and s["outcome"] == "no_new_snapshot" and s["snapshot_hash"]:
+        # Unchanged page: items are not stored twice. Show the identical earlier snapshot instead.
+        ref = c.db.query_one(
+            "SELECT id FROM scans WHERE group_key = ? AND snapshot_hash = ? AND source_fresh = 1 AND id < ? "
+            "ORDER BY id DESC LIMIT 1",
+            (s["group_key"], s["snapshot_hash"], scan_id),
+        )
+        if ref:
+            return [it | {"same_as_scan": ref["id"]} for it in c.scans.items(ref["id"])]
+    return c.scans.items(scan_id)
 
 
 @router.get("/scans.csv")

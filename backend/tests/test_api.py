@@ -159,3 +159,17 @@ def test_token_query_sets_cookie_for_spa(tmp_path: Path) -> None:
         r = c.get("/?token=s3cret-token")
         assert "mh_token" in r.cookies or "mh_token" in c.cookies
         assert c.get("/api/status").status_code == 200
+
+
+def test_unchanged_scan_shows_identical_earlier_snapshot(client: TestClient) -> None:
+    c = client.app.state.ctx  # type: ignore[attr-defined]
+    from app.models.schemas import Listing, SearchQuery, WatchIn
+
+    q = SearchQuery(keyword="IXY")
+    c.watches.create(WatchIn(name="w", provider="companion", query=q))
+    c.scheduler.monitoring = True
+    page = [Listing(marketplace="mercari", listing_id=f"m{i}", title=f"IXY {i}", price_jpy=1000) for i in range(3)]
+    first = c.scheduler.ingest_external("companion", q, page)["scan_id"]
+    second = c.scheduler.ingest_external("companion", q, page)["scan_id"]
+    items = client.get(f"/api/scans/{second}/items").json()
+    assert len(items) == 3 and items[0]["same_as_scan"] == first

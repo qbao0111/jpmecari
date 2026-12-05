@@ -351,7 +351,7 @@ export const api = {
   review: (eventId: number) => req<{ ok: boolean }>('POST', `/api/events/${eventId}/review`),
   reviewAll: () => req<{ updated: number }>('POST', '/api/events/review-all'),
   scans: (limit = 200) => req<ScanRow[]>('GET', `/api/scans?limit=${limit}`),
-  scanItems: (id: number) => req<(ListingRow & { position: number; is_new: number; observed_price: number | null })[]>(
+  scanItems: (id: number) => req<(ListingRow & { position: number; is_new: number; observed_price: number | null; same_as_scan?: number })[]>(
     'GET',
     `/api/scans/${id}/items`,
   ),
